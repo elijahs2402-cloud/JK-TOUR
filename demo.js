@@ -140,7 +140,7 @@ function checklist() {
     const link = x.go ? `data-go="${x.go}"` : '';
     const right = x.done || x.wait
       ? (x.go ? `<button class="state" ${link}>${x.label}${ic('next', 2)}</button>` : `<span class="state">${x.label}</span>`)
-      : `<button class="go${x === first ? '' : ' ghost'}" ${x.go && !['calc', 'air'].includes(x.id) ? link : `data-act="${x.act}:${x.id}"`} ${busy ? 'disabled aria-busy="true"' : ''} aria-label="${x.title}: ${x.btn}">${x.btn}</button>`;
+      : `<button class="go${x === first ? '' : ' ghost'}${x.soft ? ' soft' : ''}" ${x.go && !['calc', 'air'].includes(x.id) ? link : `data-act="${x.act}:${x.id}"`} ${busy ? 'disabled aria-busy="true"' : ''} aria-label="${x.title}: ${x.btn}">${x.btn}</button>`;
     return `<li class="task${x.done ? ' done' : x.wait ? ' wait' : x.opt ? ' opt' : ''}"><span class="ti" aria-hidden="true">${ic(x.icon)}<span class="dot">${ic(x.wait ? 'clock' : 'check', 3)}</span></span><span class="tt"><b>${x.title}</b><small>${x.sub}</small></span>${right}</li>`;
   });
   const m = S.trips[cur].mine[ph], mn = m.filter((x) => x.d).length;

@@ -274,7 +274,7 @@ body{line-height:1.45}
 .badge{min-width:66px;text-align:center}
 .hold2{min-height:42px}                                              /* 일본어 두 줄 자리를 잡아 둠 */
 .pillb.memo{min-width:176px;justify-content:center}
-.task .go[data-go="s5"]{min-width:88px}
+.task .go[data-go="s5"]:not(.soft){min-width:88px}   /* 긴 라벨 「予約を見る」용. 짧은 「連絡済み」(soft)는 다른 버튼과 같은 76px */
 .scard b{min-height:24px}
 @media (max-width:374px){.sharehint,.nextbox .sub{min-height:44px}.kv .big{font-size:var(--fs-h)}}
 
