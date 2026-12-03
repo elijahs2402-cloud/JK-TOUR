@@ -279,37 +279,53 @@ function renderHome() {
   growBar(old, `${cur}${pastSel}${S.stage}${S.retPrep}`);
 }
 // 준비 카드 접기·펼치기 모션 (Apple식: 튕김 없는 스프링, 도중에 다시 눌러도 지금 높이·속도에서 이어감)
-//   칸 높이는 스프링으로 바뀌고, 이전 모습은 위에 겹쳐 둔 채 사라지며 새 모습이 드러남. 아래 칸들도 높이를 따라 자연스럽게 밀림
+//   녹색 카드 자체가 늘고 줄어듦(121px ↔ 60px). 글자는 겹치지 않게 차례로: 이전 글자가 처음 30%에서 사라진 뒤 새 글자가 30~80%에서 나타남
+//   접을 때 목록은 녹색 카드 밑에 붙은 채 함께 올라가며 잘림. 아래 칸들도 높이를 따라 밀림
 let foldRun = null;
-function foldMotion(oldH, ghost) {
-  const sec = $('#home-blocks .prep');
-  if (!sec) return;
-  if (calm.matches) { sec.animate({ opacity: [0, 1] }, 150); return; }   // 움직임 줄이기: 짧은 겹쳐 사라짐만
-  const to = sec.offsetHeight, v = foldRun ? foldRun.v : 0;             // 새 모습의 원래 높이, 진행 중이던 속도
+const smooth = (q) => { q = Math.min(1, Math.max(0, q)); return q * q * (3 - 2 * q); };
+const GREEN = ':scope > .prog:not(.morph-ghost)';
+function foldSnap(sec) {                           // 다시 그리기 전, 지금 화면에 보이는 모습(움직이는 중이면 그 순간)을 기억
+  const sr = sec.getBoundingClientRect(), g = sec.querySelector(GREEN), list = sec.querySelector('.tasks');
+  if (!g) return null;
+  const gr = g.getBoundingClientRect(), lr = list?.getBoundingClientRect();
+  const copy = (x) => { const c = x.cloneNode(true); c.querySelectorAll('.morph-ghost, [id]').forEach((y) => (y.classList.contains('morph-ghost') ? y.remove() : y.removeAttribute('id'))); c.classList.add('morph-ghost'); c.setAttribute('aria-hidden', 'true'); c.inert = true; return c; };
+  return { h: sr.height, gh: gr.height, gx: gr.left - sr.left, gy: gr.top - sr.top, gw: gr.width, text: copy(g),
+    list: list && { el: copy(list), x: lr.left - sr.left, w: lr.width, d: lr.top - gr.bottom } };
+}
+function foldMotion(o) {
+  const sec = $('#home-blocks .prep'), g = sec?.querySelector(GREEN);
+  if (!g) return;
+  if (calm.matches) { sec.animate({ opacity: [0, 1] }, 150); return; }   // 움직임 줄이기: 짧은 흐려짐만
+  const to = sec.offsetHeight, gTo = g.offsetHeight, v = foldRun ? foldRun.v : 0;
   foldRun?.stop();
-  ghost.classList.add('prep-ghost'); ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
-  ghost.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
-  ghost.querySelectorAll('.prep-ghost').forEach((x) => x.remove());      // 도중에 다시 누른 경우 남은 겹침은 버림
-  sec.classList.add('folding'); sec.style.height = `${oldH}px`; sec.append(ghost);
-  // 잔상 없애기: 두 모습을 오래 반투명으로 겹치지 않음. 새 모습은 늘 그대로 두고, 위에 덮은 이전 모습만 짧은 구간에서 사라짐
-  //   펼칠 때: 접힌 막대가 움직임 처음 15% 안에 사라짐 / 접을 때: 이전 카드가 그대로 잘리며 줄다가 마지막 12%에서만 막대로 바뀜
-  const opening = to > oldH, ease = (q) => q * q * (3 - 2 * q);
-  const fade = (h) => {
-    const p = oldH === to ? 0 : Math.min(1, Math.max(0, (h - to) / (oldH - to)));   // 남은 진행도: 1 = 시작, 0 = 끝
-    ghost.style.opacity = ease(Math.min(1, Math.max(0, opening ? (p - .85) / .15 : p / .12)));
+  const kids = [...g.children], lst = to < o.h ? o.list : null;          // 접을 때만 이전 목록을 붙여 둠
+  sec.classList.add('folding'); g.style.overflow = 'hidden';
+  o.text.classList.add('morph-text');                                     // 이전 글자만 (녹색 바탕 없이) 새 녹색 카드 위에 겹침
+  Object.assign(o.text.style, { left: `${o.gx}px`, top: `${o.gy}px`, width: `${o.gw}px` });
+  sec.append(o.text);
+  if (lst) { Object.assign(lst.el.style, { left: `${lst.x}px`, width: `${lst.w}px` }); sec.append(lst.el); }
+  const frame = (h) => {
+    const q = o.h === to ? 1 : Math.min(1, Math.max(0, (h - o.h) / (to - o.h)));   // 진행도: 0 = 시작, 1 = 끝
+    const gh = o.gh + (gTo - o.gh) * q;                                   // 녹색 카드 높이도 같은 진행도로
+    sec.style.height = `${h}px`; g.style.height = `${gh}px`; o.text.style.height = `${gh}px`;
+    o.text.style.opacity = 1 - smooth(q / .3);
+    kids.forEach((x) => { x.style.opacity = smooth((q - .3) / .5); });
+    if (lst) { lst.el.style.top = `${o.gy + gh + lst.d}px`; lst.el.style.opacity = 1 - smooth((q - .5) / .5); }
   };
-  fade(oldH);
-  foldRun = spring({ x: oldH, to, v, zeta: 1, response: .38,
-    step: (h) => { sec.style.height = `${h}px`; fade(h); },
-    done: () => { sec.classList.remove('folding'); sec.style.height = ''; ghost.remove(); foldRun = null; } });
+  frame(o.h);
+  foldRun = spring({ x: o.h, to, v, zeta: 1, response: .38, step: frame,
+    done: () => {
+      sec.classList.remove('folding'); sec.style.height = ''; g.style.height = ''; g.style.overflow = '';
+      kids.forEach((x) => { x.style.opacity = ''; }); o.text.remove(); lst?.el.remove(); foldRun = null;
+    } });
 }
 function drawHome() {
   const pre = before(), seoul = cur === 0 && !pastSel;
-  const oldSec = $('#home-blocks .prep'), wasFolded = !!oldSec?.querySelector(':scope > .prog.folded');
-  const oldH = oldSec?.getBoundingClientRect().height, ghost = oldSec?.cloneNode(true);   // 지금 화면에 보이는 높이(움직이는 중이면 그 순간 값)
+  const oldSec = $('#home-blocks .prep'), wasFolded = !!oldSec?.querySelector(':scope > .prog.folded:not(.morph-ghost)');
+  const snap = oldSec ? foldSnap(oldSec) : null;
   $('#home-blocks').innerHTML = homeBlocks();
   const nowFolded = !!$('#home-blocks .prep > .prog.folded');
-  if (oldSec && $('#home-blocks .prep') && wasFolded !== nowFolded) foldMotion(oldH, ghost);
+  if (snap && $('#home-blocks .prep') && wasFolded !== nowFolded) foldMotion(snap);
   else { foldRun?.stop(); foldRun = null; }
   $('#hero-seoul').classList.toggle('staged', !pre);
   $('#seoul-stage').hidden = pre;
