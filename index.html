@@ -115,16 +115,17 @@
   .facts{display:flex;flex-wrap:wrap;gap:0 12px}
   .fact{display:inline-flex;align-items:center;gap:4px}
   .fact::before{content:"";flex:none;width:14px;height:14px;background:currentColor;-webkit-mask:var(--fi) center/contain no-repeat;mask:var(--fi) center/contain no-repeat}
-  .pax{--fi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E")}
+  .pax{--fi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='7' r='5.7'/%3E%3Cpath d='M4 21.7a8 8 0 0 1 16 0'/%3E%3C/svg%3E")}   /* 인원 아이콘: 머리 원 지름 +2px(14px 기준), 몸통은 겹침이 같게 0.7 내림 */
   .loc{--fi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-7 8-12a8 8 0 0 0-16 0c0 5 8 12 8 12z'/%3E%3Ccircle cx='12' cy='10' r='3'/%3E%3C/svg%3E")}
   .meta-row{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin-top:8px}
   .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:#fff;font-size:var(--fs-sub);font-weight:500}
   .chip svg{width:16px;height:16px;color:var(--warn-icon)}
   .link{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 6px;font-size:var(--fs-sub);font-weight:700;color:var(--green-ink);border-radius:12px}
   .link svg{width:14px;height:14px}
-  .when .edit{display:inline-grid;place-items:center;width:44px;height:44px;margin:-12px -12px -12px -8px;vertical-align:middle;color:#3C4A44;border-radius:12px}   /* 여행 설정: 날짜 오른쪽 연필. 누르는 자리 44px, 음수 여백으로 줄 높이는 그대로 */
+  .when .edit{display:inline-grid;place-items:center;width:44px;height:44px;margin:-14px -12px -14px -8px;vertical-align:text-bottom;color:#3C4A44;border-radius:12px}   /* 여행 설정: 날짜 오른쪽 연필. 누르는 자리 44px, 음수 여백·text-bottom 정렬로 날짜 줄 높이는 연필 없는 카드와 같음 */
   .when .edit svg{width:15px;height:15px}
   .hero:not(.is-home) .edit{display:none}   /* 홈 기준 여행 카드에만 */
+  .viewrow,.hero.staged .homerow{display:none}   /* 링크는 모든 여행 카드에서 「ルートを見る」(루트 보기)로 통일(사용자 결정 2026-12-03). 「この旅を見る」(홈 기준 바꾸기)는 숨김, 코드는 남겨 둠 */
   .wx{display:block;line-height:1.35}.wx small{display:block;font-size:var(--fs-cap);color:#3C4A44}
   .hero-art{position:absolute;right:-12px;top:-8px;width:170px;height:170px;background:center/contain no-repeat}
   .meta-row .link:first-child{margin-left:-6px}
@@ -134,7 +135,8 @@
   .art-jeju{background-image:url(assets/hero-jeju-transparent.png)}
   /* 좁은 폰: 세 자리 숫자(108일)가 가방과 겹치지 않게 그림과 글자를 줄임 */
   @media (max-width:389px){.hero-art{width:160px;height:160px;top:2px}}
-  @media (max-width:345px){.hero-art{width:136px;height:136px;top:20px}.count b{font-size:var(--fs-xl)}.meta{max-width:180px}.meta-row .link{margin-left:-6px}}
+  @media (max-width:345px){.hero-art{width:136px;height:136px;top:20px}.count b{font-size:var(--fs-xl)}.meta{max-width:180px}.meta-row .link{margin-left:-6px}
+    .when .edit{margin-left:-12px;margin-right:-28px}}   /* 좁은 폰: 연필이 날짜를 두 줄로 밀지 않게 차지하는 폭만 줄임(누르는 자리 44px 그대로) */
 
   /* ===== 카드: 콘텐츠를 감싸는 하나의 표면 ===== */
   .core{border-radius:var(--r-in);background:#fff;box-shadow:0 8px 24px -18px rgba(11,77,59,.32)}
@@ -249,7 +251,7 @@
   }
 </style>
 <!-- 시연 화면(기획서 v0.5)용 모양 -->
-<link rel="stylesheet" href="demo.css?v=25">
+<link rel="stylesheet" href="demo.css?v=30">
 </head>
 <body>
 <div class="app" id="app">
@@ -339,10 +341,13 @@
         <div class="hero" id="hero-seoul" data-card="t0" role="group" aria-labelledby="h-trip1">
           <div class="hero-art art-seoul" aria-hidden="true"></div>
           <h2 class="count display" id="h-trip1" data-i18n-html="trip1"><span class="hi">ソウル旅行まで</span><b>あと<em>3</em>日</b></h2>
-          <p class="meta" data-i18n-html="meta1"><span class="when"><span class="nw">2026年12月5日(土)</span><wbr><span class="nw">〜7日(月)<a class="edit" href="#" data-x aria-label="旅行設定"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></a></span></span><span class="facts"><span class="fact pax">2名</span><span class="fact loc">ソウル・明洞</span></span></p>
+          <p class="meta" data-i18n-html="meta1"><span class="when"><span class="nw">2026年12月5日(土)</span><wbr><span class="nw">〜7日(月)<a class="edit" href="#" data-x aria-label="旅行設定"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></a></span></span><span class="facts"><span class="fact pax">2名</span></span></p>
           <div class="stage-chips" id="seoul-stage" hidden></div>
           <div class="meta-row viewrow" hidden>
             <button type="button" class="link" data-view="t0"><span data-i18n="viewTrip">この旅を見る</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+          </div>
+          <div class="meta-row homerow">
+            <button type="button" class="link" data-go="r2:1"><span data-i18n="viewRoute">ルートを見る</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
           </div>
         </div>
         <div class="hero" data-card="t1" role="group" aria-labelledby="h-trip2">
@@ -352,6 +357,9 @@
           <div class="meta-row viewrow">
             <button type="button" class="link" data-view="t1"><span data-i18n="viewTrip">この旅を見る</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
           </div>
+          <div class="meta-row homerow">
+            <button type="button" class="link" data-x><span data-i18n="viewRoute">ルートを見る</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+          </div>
         </div>
         <div class="hero" data-card="t2" role="group" aria-labelledby="h-trip3">
           <div class="hero-art art-jeju" aria-hidden="true"></div>
@@ -359,6 +367,9 @@
           <p class="meta" data-i18n-html="meta3"><span class="when"><span class="nw">2027年3月20日(土)</span><wbr><span class="nw">〜22日(月)<a class="edit" href="#" data-x aria-label="旅行設定"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></a></span></span><span class="facts"><span class="fact pax">4名</span></span></p>
           <div class="meta-row viewrow">
             <button type="button" class="link" data-view="t2"><span data-i18n="viewTrip">この旅を見る</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+          </div>
+          <div class="meta-row homerow">
+            <button type="button" class="link" data-x><span data-i18n="viewRoute">ルートを見る</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
           </div>
         </div>
         <!-- 새 여행 카드: 항상 맨 오른쪽. 여행 만들기 화면(H2-1)은 시안에 없어 준비 중 안내 -->
@@ -477,9 +488,9 @@
     past0: '<span class="hi">지난 여행</span><b class="big">서울·여름</b>',
     pmeta0: '<span class="when"><span class="nw">2026년 8월 10일(월)</span><wbr><span class="nw">~12일(수)</span></span><span class="facts"><span class="fact pax">2명</span></span>',
     newTrip: '<span class="hi">다음은 어디로?</span><b class="big">새 여행</b>', newMeta: '일정·예산·서포터를 한 번에 준비',
-    viewTrip: '이 여행 보기', makeTrip: '＋ 여행 만들기', pubRoute: '루트 공개하기', pubOn: '공개 중 · ♡ 12',
+    viewTrip: '이 여행 보기', viewRoute: '루트 보기', makeTrip: '＋ 여행 만들기', pubRoute: '루트 공개하기', pubOn: '공개 중 · ♡ 12',
     trip1: '<span class="hi">서울 여행까지</span><b><em>3</em>일 남음</b>',
-    meta1: '<span class="when"><span class="nw">2026년 12월 5일(토)</span><wbr><span class="nw">~7일(월)<a class="edit" href="#" data-x aria-label="여행 설정"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></a></span></span><span class="facts"><span class="fact pax">2명</span><span class="fact loc">서울·명동</span></span>',
+    meta1: '<span class="when"><span class="nw">2026년 12월 5일(토)</span><wbr><span class="nw">~7일(월)<a class="edit" href="#" data-x aria-label="여행 설정"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></a></span></span><span class="facts"><span class="fact pax">2명</span></span>',
     trip2: '<span class="hi">부산 여행까지</span><b><em>44</em>일 남음</b>',
     meta2: '<span class="when"><span class="nw">2027년 1월 15일(금)</span><wbr><span class="nw">~17일(일)<a class="edit" href="#" data-x aria-label="여행 설정"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></a></span></span><span class="facts"><span class="fact pax">2명</span></span>',
     trip3: '<span class="hi">제주 여행까지</span><b><em>108</em>일 남음</b>',
@@ -760,6 +771,6 @@
   track.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
   window.addEventListener('resize', () => { stopRun(); track.scrollLeft = pos * track.clientWidth; });
 </script>
-<script src="demo.js?v=25"></script>
+<script src="demo.js?v=30"></script>
 </body>
 </html>

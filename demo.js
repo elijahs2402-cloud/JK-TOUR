@@ -183,14 +183,14 @@ function stageText(key) {
     return (lang === 'ja' ? JA : KO)[key].replace(/<em>\d+<\/em>/, `<em>${n}</em>`);
   }
   const head = (hi, big) => `<span class="hi">${hi}</span><b class="big">${big}</b>`;
-  const two = (a, b) => `<span class="when">${a}</span><span class="facts">${b}</span>`, loc = (x) => `<span class="fact loc">${x}</span>`;   // 첫 줄 날짜·시각, 둘째 줄 장소·인원
+  const two = (a, b) => `<span class="when">${a}</span><span class="facts">${b}</span>`;   // 첫 줄 날짜·시각, 둘째 줄 인원 (장소는 모든 카드에서 뺌, 사용자 결정 2026-12-03)
   const T = {
     eve: { trip1: L('<span class="hi">ソウル旅行</span><b><em>明日</em>出発！</b>', '<span class="hi">서울 여행</span><b><em>내일</em> 출발!</b>') },   // 제목은 6장 모두 40px 한 줄
-    arrB: { trip1: head(L('さくらさん、まもなく到着です', '사쿠라 님, 곧 도착해요'), L('あと2時間', '2시간 남음')), meta1: two(L('15:00 到着予定・KE2708', '15:00 도착 예정 · KE2708'), loc(L('仁川空港 T2', '인천공항 T2'))) },
-    arrA: { trip1: head(L('さくらさん、ソウル到着', '사쿠라 님, 서울 도착'), L('ようこそ！', '환영해요!')), meta1: two(L('2026年12月5日(土)・1日目', '2026년 12월 5일(토) · 1일 차'), loc(L('仁川空港 T2', '인천공항 T2'))) },
+    arrB: { trip1: head(L('さくらさん、まもなく到着です', '사쿠라 님, 곧 도착해요'), L('あと2時間', '2시간 남음')), meta1: two(L('15:00 到着予定・KE2708', '15:00 도착 예정 · KE2708'), '') },
+    arrA: { trip1: head(L('さくらさん、ソウル到着', '사쿠라 님, 서울 도착'), L('ようこそ！', '환영해요!')), meta1: two(L('2026年12月5日(土)・1日目', '2026년 12월 5일(토) · 1일 차'), '') },
     mid: { trip1: head(L('さくらさん、2日目です', '사쿠라 님, 2일 차예요'), L('弘大散策', '홍대 나들이')), meta1: two(L('2026年12月6日(日)', '2026년 12월 6일(일)'), ''),
       warn: L('<b>14時ごろから雨の予報です。</b><br>延南洞は屋内カフェがおすすめです。', '<b>14시쯤부터 비 예보가 있어요.</b><br>연남동은 실내 카페 위주를 추천해요.') },
-    ret: { trip1: head(L('さくらさん、3日目です', '사쿠라 님, 3일 차예요'), L('今日帰国', '오늘 귀국')), meta1: two(L('18:30 出発・KE719', '18:30 출발 · KE719'), loc(L('仁川空港 T2', '인천공항 T2'))) },
+    ret: { trip1: head(L('さくらさん、3日目です', '사쿠라 님, 3일 차예요'), L('今日帰国', '오늘 귀국')), meta1: two(L('18:30 出発・KE719', '18:30 출발 · KE719'), '') },
     aft: { trip1: head(L('おかえりなさい、さくらさん', '다녀오셨어요, 사쿠라 님'), L('旅の思い出', '여행의 추억')), meta1: two(L('<span class="nw">2026年12月5日(土)</span><wbr><span class="nw">〜7日(月)</span>', '<span class="nw">2026년 12월 5일(토)</span><wbr><span class="nw">~7일(월)</span>'), `<span class="fact pax">${L('2名', '2명')}</span>`) },
   }[S.stage];
   return key === 'warn' && cur !== 0 ? undefined : T[key];
