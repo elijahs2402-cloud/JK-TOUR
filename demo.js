@@ -132,7 +132,7 @@ function checklist() {
   const cnt = `${c.n}/${c.all} ${L('完了', '완료')}`;
   if (done && S.fold) {
     const msg = { pre: L('準備完了！', '준비 완료!'), arr: L('ステップ完了！', '단계 완료!'), ret: L('チェック完了！', '체크 완료!') }[ph];
-    return `<section class="sec"><button class="prog folded" data-act="fold" aria-expanded="false"><span class="display">${ic('check', 2.4)}${msg}</span><span>${cnt} ${ic('next', 2)}</span></button></section>`;
+    return `<section class="sec prep"><button class="prog folded" data-act="fold" aria-expanded="false"><span class="display">${ic('check', 2.4)}${msg}</span><span>${cnt} ${ic('next', 2)}</span></button></section>`;
   }
   const shown = appItems(cur, ph).filter((x) => !x.hidden), first = shown.find((x) => !x.done && !x.opt && !x.soft);   // 먼저 할 일 하나만 진한 버튼
   const rows = shown.map((x) => {
@@ -151,7 +151,7 @@ function checklist() {
   const rank = (x) => (x.opt ? 3 : x.done ? 2 : x.wait ? 1 : 0);
   const mineRank = !m.length ? 2.5 : mn === m.length ? 2 : 0;
   const list = [...shown.map((x, i) => [rank(x), rows[i]]), [mineRank, mineRow]].sort((a, b) => a[0] - b[0]).map((x) => x[1]).join('');
-  return `<section class="sec" aria-labelledby="h-prep">
+  return `<section class="sec prep" aria-labelledby="h-prep">
     <div class="prog"><div class="prog-hd"><h2 class="display" id="h-prep">${title}</h2>${done ? `<button class="fold" data-act="fold" aria-expanded="true">${L('閉じる', '접기')}${ic('next', 2)}</button>` : ''}</div>
       <p>${done ? L('すべて完了しました', '모두 마쳤어요') : (ml && left - ml ? L(`あと${left}つ（アプリの項目${left - ml}・自分の項目）`, `${left}가지 남음 (앱 항목 ${left - ml} · 내 항목)`) : L(`あと${left}つで完了です`, `${left}가지만 더 하면 돼요`))}</p>
       <div class="bar"><div class="track" role="progressbar" aria-label="${title}" aria-valuemin="0" aria-valuemax="${c.all}" aria-valuenow="${c.n}"><div class="fill" style="--p:${c.all ? c.n / c.all : 0}"></div></div><span>${cnt}</span></div></div>
@@ -278,9 +278,39 @@ function renderHome() {
   drawHome();
   growBar(old, `${cur}${pastSel}${S.stage}${S.retPrep}`);
 }
+// 준비 카드 접기·펼치기 모션 (Apple식: 튕김 없는 스프링, 도중에 다시 눌러도 지금 높이·속도에서 이어감)
+//   칸 높이는 스프링으로 바뀌고, 이전 모습은 위에 겹쳐 둔 채 사라지며 새 모습이 드러남. 아래 칸들도 높이를 따라 자연스럽게 밀림
+let foldRun = null;
+function foldMotion(oldH, ghost) {
+  const sec = $('#home-blocks .prep');
+  if (!sec) return;
+  if (calm.matches) { sec.animate({ opacity: [0, 1] }, 150); return; }   // 움직임 줄이기: 짧은 겹쳐 사라짐만
+  const to = sec.offsetHeight, v = foldRun ? foldRun.v : 0;             // 새 모습의 원래 높이, 진행 중이던 속도
+  foldRun?.stop();
+  ghost.classList.add('prep-ghost'); ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
+  ghost.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
+  ghost.querySelectorAll('.prep-ghost').forEach((x) => x.remove());      // 도중에 다시 누른 경우 남은 겹침은 버림
+  sec.classList.add('folding'); sec.style.height = `${oldH}px`; sec.append(ghost);
+  // 잔상 없애기: 두 모습을 오래 반투명으로 겹치지 않음. 새 모습은 늘 그대로 두고, 위에 덮은 이전 모습만 짧은 구간에서 사라짐
+  //   펼칠 때: 접힌 막대가 움직임 처음 15% 안에 사라짐 / 접을 때: 이전 카드가 그대로 잘리며 줄다가 마지막 12%에서만 막대로 바뀜
+  const opening = to > oldH, ease = (q) => q * q * (3 - 2 * q);
+  const fade = (h) => {
+    const p = oldH === to ? 0 : Math.min(1, Math.max(0, (h - to) / (oldH - to)));   // 남은 진행도: 1 = 시작, 0 = 끝
+    ghost.style.opacity = ease(Math.min(1, Math.max(0, opening ? (p - .85) / .15 : p / .12)));
+  };
+  fade(oldH);
+  foldRun = spring({ x: oldH, to, v, zeta: 1, response: .38,
+    step: (h) => { sec.style.height = `${h}px`; fade(h); },
+    done: () => { sec.classList.remove('folding'); sec.style.height = ''; ghost.remove(); foldRun = null; } });
+}
 function drawHome() {
   const pre = before(), seoul = cur === 0 && !pastSel;
+  const oldSec = $('#home-blocks .prep'), wasFolded = !!oldSec?.querySelector(':scope > .prog.folded');
+  const oldH = oldSec?.getBoundingClientRect().height, ghost = oldSec?.cloneNode(true);   // 지금 화면에 보이는 높이(움직이는 중이면 그 순간 값)
   $('#home-blocks').innerHTML = homeBlocks();
+  const nowFolded = !!$('#home-blocks .prep > .prog.folded');
+  if (oldSec && $('#home-blocks .prep') && wasFolded !== nowFolded) foldMotion(oldH, ghost);
+  else { foldRun?.stop(); foldRun = null; }
   $('#hero-seoul').classList.toggle('staged', !pre);
   $('#seoul-stage').hidden = pre;
   // 귀국 후 서울 카드: 여행 설정 대신 루트 공개로 유도 (기획서 v0.7 결정 72). 공개 화면(M3)은 시안에 없어 준비 중 안내
