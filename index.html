@@ -77,7 +77,7 @@
   .hdr{display:flex;align-items:center;gap:6px;position:relative;z-index:2}
   .logo{font-size:var(--fs-lg);font-weight:800;color:var(--green);letter-spacing:.02em;margin-right:auto;white-space:nowrap;
     min-height:44px;display:flex;align-items:center}
-  .logo img{display:block;width:68px;height:auto;transform:translateY(-6px)}
+  .logo img{display:block;width:75px;height:auto;transform:translateY(-6px)}
   .icobtn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:48px;min-height:48px;
     font-size:var(--fs-cap);color:var(--sub);white-space:nowrap;border-radius:12px;transition:background-color var(--t-press) var(--ease)}
   .icobtn:active{background:rgba(255,255,255,.6)}
@@ -251,7 +251,7 @@
   }
 </style>
 <!-- 시연 화면(기획서 v0.5)용 모양 -->
-<link rel="stylesheet" href="demo.css?v=38">
+<link rel="stylesheet" href="demo.css?v=39">
 </head>
 <body>
 <div class="app" id="app">
@@ -771,6 +771,6 @@
   track.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
   window.addEventListener('resize', () => { stopRun(); track.scrollLeft = pos * track.clientWidth; });
 </script>
-<script src="demo.js?v=38"></script>
+<script src="demo.js?v=39"></script>
 </body>
 </html>
