@@ -195,8 +195,8 @@ summary{font-size:var(--fs-sub);color:var(--green-ink);min-height:44px;display:f
 
 /* 누르는 순간 바로 반응하고, 떼면 부드럽게 돌아옴 */
 button,a,summary{touch-action:manipulation}
-:is(.icob,.mini,.pillb,.ck,.link,.state,.q3,.tab,.seg button,.stepper button,.trip-pager button,.prog.folded,.admnav button,.phr button,.kv.plain,summary){transition:transform .2s var(--ease),opacity .2s var(--ease),background-color .2s var(--ease)}
-:is(.icob,.mini,.pillb,.q3,.tab,.stepper button,.trip-pager button):not(:disabled):active{transform:scale(.93)}
+:is(.icob,.mini,.pillb,.ck,.link,.state,.q3,.tab,.seg button,.stepper button,.trip-dots button,.trip-side,.prog.folded,.admnav button,.phr button,.kv.plain,summary){transition:transform .2s var(--ease),opacity .2s var(--ease),background-color .2s var(--ease)}
+:is(.icob,.mini,.pillb,.q3,.tab,.stepper button,.trip-dots button,.trip-side):not(:disabled):active{transform:scale(.93)}
 :is(.prog.folded,.seg button,.admnav button,.phr button):not(:disabled):active{transform:scale(.98)}
 :is(.icob,.mini,.stepper button):not(:disabled):active{background-color:#D3EBE0}
 :is(.link,.state,.ck,.kv.plain,summary):active{opacity:.5}
@@ -264,7 +264,7 @@ body{line-height:1.45}
 .display{line-height:1.5}
 :is(.adm,.sup9),:is(.adm,.sup9) .display{line-height:normal}        /* 한국어만 쓰는 운영 화면은 그대로 */
 .icobtn{min-width:56px}.icobtn .unread{right:16px}
-.meta-row .chip{min-width:122px}
+.meta-row .chip{min-width:200px}
 .task{min-height:66px;gap:10px;padding:9px}
 .task .go{min-width:76px;padding:0 11px}.task .state{min-width:80px;justify-content:flex-end}
 .warn{align-items:center}.warn p{flex:1}

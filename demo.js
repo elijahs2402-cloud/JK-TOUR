@@ -172,22 +172,25 @@ const seg = (list, on, act) => `<div class="seg" role="group">${list.map(([k, n]
 // 상단 서울 칸의 문구. 여행 전이면 원래 문구(undefined)를 그대로 씀
 function stageText(key) {
   const d = [0, 2, 3, 4, 5, 6][['pre', 'eve', 'arr', 'mid', 'ret', 'aft'].indexOf(S.stage.slice(0, 3))];
+  if (key === 'tripsAll') {                        // 화면낭독기용 제목. 넘겨 보는 여행 수와 같은 수를 씀
+    const n = TRIPS.length;
+    return ended() ? L(`旅行 ${n}件（予定 ${n - 1}件）`, `여행 ${n}개(예정 ${n - 1}개)`) : before() ? L(`予定の旅行 ${n}件`, `예정된 여행 ${n}개`) : L(`旅行 ${n}件`, `여행 ${n}개`);
+  }
   if (!d) return undefined;
-  if (key === 'tripsAll' && ended()) return L('予定の旅行 2件', '예정된 여행 2개');
-  if (key === 'tripsAll' && !before()) return L('旅行 3件', '여행 3개');
   if (key === 'trip2' || key === 'trip3') {        // 부산·제주의 남은 날짜도 함께 줄어듦
     const n = (key === 'trip2' ? 44 : 108) - d;
     return (lang === 'ja' ? JA : KO)[key].replace(/<em>\d+<\/em>/, `<em>${n}</em>`);
   }
   const head = (hi, big) => `<span class="hi">${hi}</span><b class="big">${big}</b>`;
+  const two = (a, b) => `<span class="when">${a}</span><span class="facts">${b}</span>`, loc = (x) => `<span class="fact loc">${x}</span>`;   // 첫 줄 날짜·시각, 둘째 줄 장소·인원
   const T = {
     eve: { trip1: L('ソウル旅行<b class="eve">いよいよ<br><em>明日</em>！</b>', '서울 여행<b class="eve">드디어<br><em>내일</em>!</b>') },
-    arrB: { trip1: head(L('さくらさん、まもなく到着です', '사쿠라 님, 곧 도착해요'), L('到着まで<br>あと2時間', '도착까지<br>2시간')), meta1: L('<span class="nw">KE2708・仁川空港 T2</span><br><span class="nw">15:00 到着予定</span>', '<span class="nw">KE2708 · 인천공항 T2</span><br><span class="nw">15:00 도착 예정</span>') },
-    arrA: { trip1: head(L('さくらさん、ようこそ', '사쿠라 님, 환영해요'), L('ソウルへ<br>ようこそ！', '서울에 오신 걸<br>환영해요')), meta1: L('1日目・12月5日(土)・仁川空港 T2', '1일 차 · 12월 5일(토) · 인천공항 T2') },
-    mid: { trip1: head(L('さくらさん、おはようございます', '사쿠라 님, 좋은 아침이에요'), L('2日目<br>弘大と延南洞', '2일 차<br>홍대와 연남동')), meta1: L('12月6日(日)', '12월 6일(일)'),
+    arrB: { trip1: head(L('さくらさん、まもなく到着です', '사쿠라 님, 곧 도착해요'), L('到着まで<br>あと2時間', '도착까지<br>2시간')), meta1: two(L('15:00 到着予定・KE2708', '15:00 도착 예정 · KE2708'), loc(L('仁川空港 T2', '인천공항 T2'))) },
+    arrA: { trip1: head(L('さくらさん、ようこそ', '사쿠라 님, 환영해요'), L('ソウルへ<br>ようこそ！', '서울에 오신 걸<br>환영해요')), meta1: two(L('12月5日(土)・1日目', '12월 5일(토) · 1일 차'), loc(L('仁川空港 T2', '인천공항 T2'))) },
+    mid: { trip1: head(L('さくらさん、おはようございます', '사쿠라 님, 좋은 아침이에요'), L('2日目<br>弘大と延南洞', '2일 차<br>홍대와 연남동')), meta1: two(L('12月6日(日)', '12월 6일(일)'), ''),
       warn: L('<b>14時ごろから雨の予報です。</b><br>延南洞は屋内カフェがおすすめです。', '<b>14시쯤부터 비 예보가 있어요.</b><br>연남동은 실내 카페 위주를 추천해요.') },
-    ret: { trip1: head(L('さくらさん、3日目です', '사쿠라 님, 3일 차예요'), L('今日は<br>帰国日です', '오늘은<br>귀국일이에요')), meta1: L('KE719・仁川空港 T2・18:30発', 'KE719 · 인천공항 T2 · 18:30 출발') },
-    aft: { trip1: head(L('おかえりなさい、さくらさん', '다녀오셨어요, 사쿠라 님'), L('ソウル旅の<br>思い出', '서울 여행의<br>추억')), meta1: L('<span class="nw">12月5日〜7日</span>・<span class="nw">3日間</span>・<span class="nw">2名</span>', '<span class="nw">12월 5일~7일</span> · <span class="nw">3일</span> · <span class="nw">2명</span>') },
+    ret: { trip1: head(L('さくらさん、3日目です', '사쿠라 님, 3일 차예요'), L('今日は<br>帰国日です', '오늘은<br>귀국일이에요')), meta1: two(L('18:30 出発・KE719', '18:30 출발 · KE719'), loc(L('仁川空港 T2', '인천공항 T2'))) },
+    aft: { trip1: head(L('おかえりなさい、さくらさん', '다녀오셨어요, 사쿠라 님'), L('ソウル旅の<br>思い出', '서울 여행의<br>추억')), meta1: two(L('12月5日〜7日・3日間', '12월 5일~7일 · 3일'), `<span class="fact pax">${L('2名', '2명')}</span>`) },
   }[S.stage];
   return key === 'warn' && cur !== 0 ? undefined : T[key];
 }
