@@ -405,7 +405,7 @@ function s2() {
     <button class="row cond" data-go="s1"><span class="tt"><b>${when(f)}</b><small>${P(TASKS[f.task])}・${P(LEVELS[f.lv])}${f.lv < 3 ? L('以上', ' 이상') : ''}</small></span>${L('変更', '변경')}</button>
     ${seg([[0, L('おすすめ', '추천순')], [1, L('レビュー', '후기순')], [2, L('料金', '가격순')]], V.sort, 'sort')}
     <div class="cards">${ids.map((i) => `<button class="scard" data-go="s3:${i}">${avatar(i)}<span class="tt"><b>${P(SUPS[i].name)} <em class="tag">${P(LEVELS[SUPS[i].lv])}</em></b><small class="ver">${ic('shield')}${L('本人確認済み', '본인 확인')}・★ ${SUPS[i].star} (${SUPS[i].n})</small><small>${L('会話評価', '회화 평가')} ${SUPS[i].at}</small><span class="price">${yen(price(i))}<small>/ ${hours(f.min)}</small></span></span>${ic('next', 2)}</button>`).join('')}</div>
-    <p class="sub">${L('表示金額はサポーター利用料です。交通費は別途かかります。', '표시 금액은 서포터 이용료이며, 교통비는 별도예요.')}</p>`);
+    <p class="sub hold2">${L('表示金額はサポーター利用料です。交通費は別途かかります。', '표시 금액은 서포터 이용료이며, 교통비는 별도예요.')}</p>`);
 }
 function s3() {
   const i = V.sup, x = SUPS[i], f = S.find || (S.find = F0('pickup'));
@@ -720,6 +720,26 @@ const ACT = {
 };
 function goHomeTop() { goTrip(0); go('home'); scrollTo(0, 0); homeY = 0; }
 
+// 아래 탭을 누르면 아이콘이 한 번 움직임: [부분, 움직임, 늦게 시작하는 시간(ms)]
+const tf = (...a) => a.map((x) => ({ transform: x }));
+const TAB_FX = {
+  home: [['.mv', tf('none', 'translateY(-2.5px)', 'none'), 0], ['.door', tf('scaleY(.3)', 'none'), 60]],             // 집이 살짝 뛰고 문이 열림
+  r2: [['.way', [{ strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDasharray: 1, strokeDashoffset: 0 }], 0], ['.end', tf('none', 'scale(1.25)', 'none'), 60]],   // 길이 그려지고 도착점이 커짐
+  s1: [['.hd', tf('none', 'translateY(1.8px)', 'none'), 0], ['.bk', tf('translateX(-3px)', 'none'), 40]],             // 앞사람이 인사하고 뒷사람이 나옴
+  c1: [['.mv', tf('none', 'rotate(-10deg)', 'none'), 0], ['.bar', tf('scaleX(.2)', 'none'), 60]],                     // 카드가 기울고 줄이 지나감
+  m1: [['.mv', tf('none', 'rotate(-8deg)', 'rotate(6deg)', 'none'), 0], ['.hn', tf('translateY(3px)', 'none'), 40]],  // 가방이 흔들리고 손잡이가 올라옴
+};
+function playTab(tab) {
+  if (calm.matches) return;
+  TAB_FX[tab.dataset.tab].forEach(([sel, frames, delay]) => {
+    const el = tab.querySelector(sel), old = el.getAnimations().filter((x) => x.id === 'tab');
+    const from = old.length && frames[0].transform ? [{ transform: getComputedStyle(el).transform }, ...frames.slice(1)] : frames;   // 움직이는 중에 다시 누르면 그 자리에서 이어감
+    old.forEach((x) => x.cancel());
+    el.animate(from, { id: 'tab', duration: 300, delay, fill: 'backwards', easing: 'cubic-bezier(.32,.72,0,1)' });
+  });
+}
+$('.tabs').addEventListener('click', (e) => { const x = e.target.closest('.tab'); if (x && e.detail) playTab(x); });   // 키보드로 누르면(detail 0) 움직이지 않음
+
 document.addEventListener('touchstart', () => {}, { passive: true });   // 아이폰 Safari에서도 누르는 순간 모양이 바뀌게
 let taps = [];
 document.addEventListener('click', (e) => {
@@ -779,7 +799,7 @@ function go(to, replace) {
 let navTo = false, uaMove = false, enter = null;
 // 휴대폰의 '밀어서 뒤로'처럼 브라우저가 이미 화면을 움직였다면 우리 효과는 생략 (지원하는 브라우저만)
 window.addEventListener('popstate', (e) => { uaMove = !!e.hasUAVisualTransition; });
-const TABS = ['home', 'm1', 's1', 'c1'];
+const TABS = ['home', 'r2', 's1', 'c1', 'm1'];       // 아래 탭바가 보이는 화면
 function enterScreen(from, fwd) {                   // 들어가면 오른쪽에서, 돌아오면 왼쪽에서. 아래 메뉴끼리는 투명도만
   enter?.cancel(); enter = null;
   if (uaMove || from === route) { uaMove = false; return; }
@@ -816,9 +836,10 @@ function render() {
     $('#screen').innerHTML = SCREENS[route]();
     if (open && $('#screen .hid')) $('#screen .hid').open = true;
   }
-  const tabs = ['home', 'm1', 's1', 'c1'].includes(route);
+  const tabs = TABS.includes(route);
   $('.tabs').hidden = !tabs;
   $('#app').classList.toggle('notabs', !tabs);
+  $('#app').classList.toggle('overtabs', route === 'r2' && !!$('#screen .sfoot'));   // 아래 고정 버튼을 탭바 위로 올림
   document.querySelectorAll('[data-tab]').forEach((x) => { if (x.dataset.tab === route) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   if (sheet.open && sheetName) drawSheet();
   popMarks(oldMarks);

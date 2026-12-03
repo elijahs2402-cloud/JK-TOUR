@@ -242,3 +242,36 @@ button,a,summary{touch-action:manipulation}
 /* 귀국 후 홈: 배너 버튼과 아래 여백 */
 .pillb.memo{display:inline-flex;align-items:center;gap:4px;color:var(--green-ink)}.memo svg{width:16px;height:16px}
 .sharehint{margin-bottom:10px}.newtrip{margin-top:12px}
+
+/* 아래 탭 아이콘: 평소에는 선, 선택하면 채움 (움직임은 demo.js의 TAB_FX) */
+.tab svg{overflow:visible}
+.tab svg *{transform-box:fill-box;transform-origin:center;transition:fill .15s ease,stroke .15s ease,opacity .15s ease}
+.tab .f{fill:transparent}
+.tab .s{fill:currentColor;stroke:none;opacity:0}
+.tab .door{fill:var(--mint);transform-origin:50% 100%}.tab .bar{transform-origin:0 50%}
+.tab[aria-current="page"] .f{fill:currentColor}
+.tab .gap{stroke:transparent;stroke-width:1.2}                     /* 서포터 머리와 어깨 사이의 얇은 틈 */
+.tab[aria-current="page"] :is(.k,.gap){stroke:var(--mint)}
+.tab[aria-current="page"] .s{opacity:1}.tab[aria-current="page"] .o{opacity:0}
+.tab[aria-current="page"] :is(.way,.hn){stroke-width:2}
+
+/* 루트: 고정 버튼 판을 탭바 뒤까지 이어 깔고, 버튼은 탭바 위에 둠 */
+.app.overtabs{padding-bottom:0}
+.overtabs .sfoot{gap:4px;padding-top:6px;padding-bottom:calc(var(--tabbar) + 22px + env(safe-area-inset-bottom))}
+.overtabs .toast{bottom:calc(var(--tabbar) + 134px + env(safe-area-inset-bottom))}
+
+/* 언어를 바꿔도 상자 크기와 위치가 그대로이게: 글꼴마다 다른 줄높이를 숫자로 고정하고, 긴 쪽 언어에 맞춰 자리를 잡아 둠 */
+body{line-height:1.45}
+.display{line-height:1.5}
+:is(.adm,.sup9),:is(.adm,.sup9) .display{line-height:normal}        /* 한국어만 쓰는 운영 화면은 그대로 */
+.icobtn{min-width:56px}.icobtn .unread{right:16px}
+.meta-row .chip{min-width:122px}
+.task{min-height:82px;gap:10px;padding:10px 9px}
+.task .go{min-width:76px;padding:0 11px}.task .state{min-width:80px;justify-content:flex-end}
+.warn{min-height:96px;align-items:center}.warn p{flex:1}
+.badge{min-width:66px;text-align:center}
+.hold2{min-height:42px}                                              /* 일본어 두 줄 자리를 잡아 둠 */
+.pillb.memo{min-width:176px;justify-content:center}
+.task .go[data-go="c3"]{min-width:100px}.task .go[data-go="s5"]{min-width:88px}
+.scard b{min-height:24px}
+@media (max-width:374px){.sharehint,.nextbox .sub{min-height:44px}.sharehint+* .btn{min-height:55px}.kv .big{font-size:18px}#home:has(.hero.staged) .task{min-height:101px}}
