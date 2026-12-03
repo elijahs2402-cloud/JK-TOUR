@@ -97,8 +97,7 @@
   .trip-dots button{width:24px;height:44px;display:grid;place-items:center}                         /* 점 간격 24px. 누르는 자리 24×44px (WCAG 2.2 AA 최소 24×24 충족) */
   .trip-pager i{width:8px;height:8px;border-radius:99px;background:rgba(11,77,59,.4);transition:width var(--t-ui) var(--ease),background-color var(--t-ui) var(--ease)}
   .trip-pager [aria-current] i{width:20px;background:var(--green)}
-  /* 지난 여행·새 여행 카드 (기획서 v0.7 결정 72). 지난 여행은 서울 그림을 흐리게 다시 써서 새로 받는 용량 없음 */
-  .hero.past .hero-art{filter:grayscale(.6);opacity:.5}
+  /* 지난 여행·새 여행 카드 */
   .hero-art.art-new{right:20px;top:34px;width:112px;height:112px;border:2px dashed rgba(11,77,59,.28);border-radius:50%;
     display:grid;place-items:center;color:var(--green);font-size:48px;font-weight:300;line-height:1}
   @media (max-width:389px){.hero-art.art-new{width:100px;height:100px;top:40px}}
@@ -131,6 +130,7 @@
   .meta-row .link:first-child{margin-left:-6px}
 
   .art-seoul{background-image:url(assets/hero-seoul-transparent.png)}
+  .art-past{background-image:url(assets/city-hero-alternatives/past-trip-photo-memories-transparent.png);background-size:110%;transform:translateY(7px)}
   .art-busan{background-image:url(assets/city-hero-alternatives/busan-photo-no-bag-transparent.png);background-size:110%;transform:translateY(10px)}
   .art-jeju{background-image:url(assets/city-hero-alternatives/jeju-map-traveler-transparent.png);background-size:110%;transform:translateY(-1px)}
   /* 좁은 폰: 세 자리 숫자(108일)가 가방과 겹치지 않게 그림과 글자를 줄임 */
@@ -251,7 +251,7 @@
   }
 </style>
 <!-- 시연 화면(기획서 v0.5)용 모양 -->
-<link rel="stylesheet" href="demo.css?v=48">
+<link rel="stylesheet" href="demo.css?v=49">
 <style>
   /* 스플래시: 메인 입장 전 초록 바탕 + 흰 로고. 로고 그림 모양대로 흰색을 칠함(mask). JS가 켜진 경우만 보임 */
   .splash{display:none}
@@ -333,7 +333,7 @@
       <div class="trip-track" id="trip-track" tabindex="0" role="region" aria-label="旅行（横にスクロール）" data-i18n-aria="tripsAria">
         <!-- 카드 순서: 지난 여행 2개 · 처음 카드(서울) · 예정 여행 · 새 여행 (기획서 v0.7 결정 72) -->
         <div class="hero staged past" data-card="p1" role="group" aria-labelledby="h-past1">
-          <div class="hero-art art-seoul" aria-hidden="true"></div>
+          <div class="hero-art art-past" aria-hidden="true"></div>
           <h2 class="count display" id="h-past1" data-i18n-html="past1"><span class="hi">終わった旅</span><b class="big">ソウル・春</b></h2>
           <p class="meta" data-i18n-html="pmeta1"><span class="when"><span class="nw">2026年3月1日(日)</span><wbr><span class="nw">〜3日(火)</span></span><span class="facts"><span class="fact pax">2名</span></span></p>
           <div class="meta-row">
@@ -342,7 +342,7 @@
           </div>
         </div>
         <div class="hero staged past" data-card="p0" role="group" aria-labelledby="h-past0">
-          <div class="hero-art art-seoul" aria-hidden="true"></div>
+          <div class="hero-art art-past" aria-hidden="true"></div>
           <h2 class="count display" id="h-past0" data-i18n-html="past0"><span class="hi">終わった旅</span><b class="big">ソウル・夏</b></h2>
           <p class="meta" data-i18n-html="pmeta0"><span class="when"><span class="nw">2026年8月10日(月)</span><wbr><span class="nw">〜12日(水)</span></span><span class="facts"><span class="fact pax">2名</span></span></p>
           <div class="meta-row">
@@ -795,6 +795,6 @@
   track.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
   window.addEventListener('resize', () => { stopRun(); track.scrollLeft = pos * track.clientWidth; });
 </script>
-<script src="demo.js?v=48"></script>
+<script src="demo.js?v=49"></script>
 </body>
 </html>

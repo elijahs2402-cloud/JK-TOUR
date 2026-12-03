@@ -97,7 +97,7 @@ function appItems(i, phase) {
     const sub = seoul ? L('仁川空港・明洞', '인천공항·명동') : a.route && i === 2 ? P(TRIPS[2].routeDone) : TRIPS[i][lang].t2s;
     add('route', 'pin', L('1日目のルートを作成', '1일 차 루트 만들기'), sub, { go: seoul ? 'r2:1' : '', act: 'fake', auto: 1, btn: L('作成する', '만들기'), label: L('作成済み', '작성 완료') });
     if (!seoul) add('flight', 'plane', L('航空便を入力', '항공편 입력'), L('到着時間 未定', '도착 시간 미정'), { act: 'app', btn: L('入力する', '입력하기'), label: L('入力済み', '입력 완료') });
-    add('entry', 'doc', L('入国手続きを確認', '입국 절차 확인'), L('K-ETA・入国申告の最新情報', 'K-ETA·입국신고 최신 안내'), { act: 'app', btn: L('確認する', '확인하기'), label: L('確認済み', '확인 완료') });
+    add('entry', 'doc', L('入国手続きを確認', '입국 절차 확인'), L('K-ETA・入国申告の最新情報', 'K-ETA·입국신고 최신 안내'), { act: 'app', btn: L('確認した', '확인했어요'), label: L('確認済み', '확인 완료') });
     const b = seoul && pickup();
     add('pickup', 'taxi', L('空港お迎えを予約', '공항 픽업 예약'), b ? `${L('任意', '선택')}・${bookTime().s} ${P(SUPS[b.sup].name)}` : seoul ? L('任意・到着 14:20 に合わせて', '선택 · 도착 14:20에 맞춰') : L('任意・到着時間に合わせて', '선택 · 도착 시간에 맞춰'),
       { opt: 1, auto: 1, done: seoul ? !!b && b.st > 0 : !!a.pickup, wait: !!b && b.st === 0, go: seoul ? (b ? 's5' : 's1:pickup') : '', act: 'fake', btn: L('予約する', '예약하기'), label: b && b.st === 0 ? L('確定待ち', '확정 대기') : L('予約済み', '예약 완료') });
