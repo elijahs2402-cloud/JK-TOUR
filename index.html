@@ -130,7 +130,7 @@
   .meta-row .link:first-child{margin-left:-6px}
 
   .art-seoul{background-image:url(assets/hero-seoul-transparent.png)}
-  .art-past{background-image:url(assets/city-hero-alternatives/past-trip-photo-memories-transparent.png);background-size:110%;transform:translateY(7px)}
+  .art-past{background-image:url(assets/city-hero-alternatives/past-trip-ivory-character-transparent.png);background-size:110%;transform:translate(-20px,7px) scaleX(-1)}
   .art-busan{background-image:url(assets/city-hero-alternatives/busan-photo-no-bag-transparent.png);background-size:110%;transform:translateY(10px)}
   .art-jeju{background-image:url(assets/city-hero-alternatives/jeju-map-traveler-transparent.png);background-size:110%;transform:translateY(-1px)}
   /* 좁은 폰: 세 자리 숫자(108일)가 가방과 겹치지 않게 그림과 글자를 줄임 */
@@ -251,7 +251,7 @@
   }
 </style>
 <!-- 시연 화면(기획서 v0.5)용 모양 -->
-<link rel="stylesheet" href="demo.css?v=49">
+<link rel="stylesheet" href="demo.css?v=50">
 <style>
   /* 스플래시: 메인 입장 전 초록 바탕 + 흰 로고. 로고 그림 모양대로 흰색을 칠함(mask). JS가 켜진 경우만 보임 */
   .splash{display:none}
@@ -795,6 +795,6 @@
   track.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
   window.addEventListener('resize', () => { stopRun(); track.scrollLeft = pos * track.clientWidth; });
 </script>
-<script src="demo.js?v=49"></script>
+<script src="demo.js?v=50"></script>
 </body>
 </html>

@@ -30,7 +30,7 @@ const ICONS = {
   siren: '<path d="M7 18v-6a5 5 0 1 1 10 0v6M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2zM21 12h1M18.500 4.500 18 5M2 12h1M12 2v1M4.900 4.900l.7.7M12 12v6"/>',
   lang: '<rect x="3" y="5" width="18" height="13" rx="3"/><path d="M7.500 9.500h3v4M13.500 9v5.500M13.500 11.800h2.500"/>',
   calc: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15v3M8 18h4"/>',
-  back: '<path d="m15 5-7 7 7 7"/>', next: '<path d="m9 6 6 6-6 6"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+  back: '<path d="m15 5-7 7 7 7"/>', undo: '<path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-4"/>', next: '<path d="m9 6 6 6-6 6"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m16.500 16.500 4 4"/>',
   heart: '<path d="M12 20s-8-5-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 9c0 6-8 11-8 11Z"/>',
   rain: '<path d="M4 14.900A7 7 0 1 1 15.700 8h1.800a4.500 4.500 0 0 1 2.500 8.200M16 14v6M8 14v6M12 16v6"/>',
@@ -139,14 +139,15 @@ function checklist() {
     const busy = V.busy[cur + x.id];
     const link = x.go ? `data-go="${x.go}"` : '';
     const right = x.done || x.wait
-      ? (x.go ? `<button class="state" ${link}>${x.label}${ic('next', 2)}</button>` : `<span class="state">${x.label}</span>`)
+      ? (x.go ? `<button class="state" ${link}>${x.label}${ic('next', 2)}</button>` : x.done && x.act === 'app' ? `<button class="state un" data-act="uncheck:${x.id}" aria-label="${x.title}: ${x.label}${L('。押すと取り消し', '. 누르면 취소')}">${x.label}${ic('undo', 2)}</button>`   // 직접 체크한 항목은 눌러서 취소
+        : `<span class="state">${x.label}</span>`)
       : `<button class="go${x === first ? '' : ' ghost'}${x.soft ? ' soft' : ''}" ${x.go && !['calc', 'air'].includes(x.id) ? link : `data-act="${x.act}:${x.id}"`} ${busy ? 'disabled aria-busy="true"' : ''} aria-label="${x.title}: ${x.btn}">${x.btn}</button>`;
-    return `<li class="task${x.done ? ' done' : x.wait ? ' wait' : x.opt ? ' opt' : ''}"><span class="ti" aria-hidden="true">${ic(x.icon)}<span class="dot">${ic(x.wait ? 'clock' : 'check', 3)}</span></span><span class="tt"><b>${x.title}</b><small>${x.sub}</small></span>${right}</li>`;
+    return `<li data-k="${x.id}" class="task${x.done ? ' done' : x.wait ? ' wait' : x.opt ? ' opt' : ''}"><span class="ti" aria-hidden="true">${ic(x.icon)}<span class="dot">${ic(x.wait ? 'clock' : 'check', 3)}</span></span><span class="tt"><b>${x.title}</b><small>${x.sub}</small></span>${right}</li>`;
   });
   const m = S.trips[cur].mine[ph], mn = m.filter((x) => x.d).length;
   const cut = 1, left = c.all - c.n, ml = m.length && mn < m.length ? 1 : 0;   // 남은 개수를 앱 항목과 내 항목(묶음 1개)으로 나눠 보여 줌
   const sum = m.length ? m.slice(0, cut).map((x) => esc(P(x.t))).join('・') + (m.length > cut ? L(` ほか${m.length - cut}件`, ` 외 ${m.length - cut}개`) : '') : L('持ち物やメモを追加できます', '챙길 것·메모를 추가하세요');
-  const mineRow = `<li class="task${m.length && mn === m.length ? ' done' : ''}"><span class="ti" aria-hidden="true">${ic('list')}<span class="dot">${ic('check', 3)}</span></span><span class="tt"><b>${L('自分の項目', '내 항목')}</b><small>${sum}</small></span><button class="state" data-act="sheet:mine">${m.length ? `${mn}/${m.length}` : L('追加', '추가')}${ic('next', 2)}</button></li>`;
+  const mineRow = `<li data-k="mine" class="task${m.length && mn === m.length ? ' done' : ''}"><span class="ti" aria-hidden="true">${ic('list')}<span class="dot">${ic('check', 3)}</span></span><span class="tt"><b>${L('自分の項目', '내 항목')}</b><small>${sum}</small></span><button class="state" data-act="sheet:mine">${m.length ? `${mn}/${m.length}` : L('追加', '추가')}${ic('next', 2)}</button></li>`;
   // 미완료 항목이 자동으로 위로 (사용자 결정 2026-12-03): 미완료 → 확정 대기 → 완료 → (비어 있는 내 항목) → 개수에 안 넣는 선택 항목. 같은 묶음 안에서는 원래 순서
   const rank = (x) => (x.opt ? 3 : x.done ? 2 : x.wait ? 1 : 0);
   const mineRank = !m.length ? 2.5 : mn === m.length ? 2 : 0;
@@ -155,7 +156,7 @@ function checklist() {
     <div class="prog"><div class="prog-hd"><h2 class="display" id="h-prep">${title}</h2>${done ? `<button class="fold" data-act="fold" aria-expanded="true">${L('閉じる', '접기')}${ic('next', 2)}</button>` : ''}</div>
       <p>${done ? L('すべて完了しました', '모두 마쳤어요') : (ml && left - ml ? L(`あと${left}つ（アプリの項目${left - ml}・自分の項目）`, `${left}가지 남음 (앱 항목 ${left - ml} · 내 항목)`) : L(`あと${left}つで完了です`, `${left}가지만 더 하면 돼요`))}</p>
       <div class="bar"><div class="track" role="progressbar" aria-label="${title}" aria-valuemin="0" aria-valuemax="${c.all}" aria-valuenow="${c.n}"><div class="fill" style="--p:${c.all ? c.n / c.all : 0}"></div></div><span>${cnt}</span></div></div>
-    <ul class="tasks">${list}</ul>
+    <ul class="tasks" data-s="${cur}${ph}${S.stage}${lang}">${list}</ul>
   </section>`;
 }
 const mkey = new WeakMap(); let mkeyN = 0;            // 내 항목마다 바뀌지 않는 번호 (삭제·되돌리기 모션에서 같은 줄을 찾기 위함)
@@ -326,12 +327,38 @@ function foldMotion(o) {
       kids.forEach((x) => { x.style.opacity = ''; }); o.text.remove(); lst?.el.remove(); foldRun = null;
     } });
 }
+// 완료·취소로 순서가 바뀐 줄이 새 자리까지 미끄러짐 (튕김 없는 스프링). 움직이는 중에 다시 눌러도 지금 자리·속도에서 이어감
+let rowRuns = new Map();                           // 줄 이름 → { y: 새 자리에서 떨어진 거리(px), up: 누른 줄인지, run: 스프링 }
+const rowList = () => $('#home-blocks .prep > .tasks:not(.morph-ghost)');
+function rowSnap() {                               // 다시 그리기 전 줄마다 보이는 자리와 속도
+  const ul = rowList();
+  if (!ul || !ul.offsetHeight) return null;
+  return { s: ul.dataset.s, rows: new Map([...ul.children].map((x) => { const r = rowRuns.get(x.dataset.k); return [x.dataset.k, { top: x.offsetTop - ul.offsetTop + (r ? r.y : 0), v: r ? r.run.v : 0, up: !!r?.up, done: x.classList.contains('done') }]; })) };
+}
+function rowMotion(o) {
+  rowRuns.forEach((r) => r.run.stop()); rowRuns = new Map();
+  const ul = rowList();
+  if (!o || !ul || ul.dataset.s !== o.s) return;   // 여행·시점·언어가 바뀐 것이면 움직이지 않음
+  [...ul.children].map((el) => ({ el, k: el.dataset.k, p: o.rows.get(el.dataset.k), top: el.offsetTop - ul.offsetTop })).forEach(({ el, k, p, top }) => {
+    if (!p) return;
+    const y = p.top - top, hit = p.done !== el.classList.contains('done');
+    if (Math.abs(y) < .5 && Math.abs(p.v) < 15) return;
+    if (calm.matches) { if (hit) el.animate({ opacity: [0, 1] }, 150); return; }   // 움직임 줄이기: 짧은 흐려짐만
+    const r = { y, up: hit || p.up };
+    const draw = (n) => { r.y = n; el.style.transform = n ? `translateY(${n}px)` : ''; };
+    if (r.up) el.classList.add('lift');            // 누른 줄은 다른 줄 위로 지나감
+    draw(y);
+    r.run = spring({ x: y, to: 0, v: p.v, zeta: 1, response: .4, step: draw, done: () => { el.classList.remove('lift'); rowRuns.delete(k); } });
+    rowRuns.set(k, r);
+  });
+}
 function drawHome() {
   const pre = before(), seoul = cur === 0 && !pastSel;
   const oldSec = $('#home-blocks .prep'), wasFolded = !!oldSec?.querySelector(':scope > .prog.folded:not(.morph-ghost)');
-  const snap = oldSec ? foldSnap(oldSec) : null;
+  const snap = oldSec ? foldSnap(oldSec) : null, rows = rowSnap();
   $('#home-blocks').innerHTML = homeBlocks();
   const nowFolded = !!$('#home-blocks .prep > .prog.folded');
+  rowMotion(rows);
   if (snap && $('#home-blocks .prep') && wasFolded !== nowFolded) foldMotion(snap);
   else { foldRun?.stop(); foldRun = null; }
   $('#hero-seoul').classList.toggle('staged', !pre);
@@ -829,8 +856,14 @@ let undoTimer;
 const ACT = {
   fold() { S.fold = !S.fold; },
   app(id) {                                         // 정산·공항 가는 길은 열어 보면 확인한 것으로 체크
-    S.trips[cur].app[id] = true; S.fold = true;
+    S.trips[cur].app[id] = true; S.fold = true; V.hit = Date.now();
     if (cur === 0 && (id === 'calc' || id === 'air')) go(id === 'calc' ? 'c1' : 'r2:3');
+  },
+  uncheck(id) {                                     // 홈에서 완료 취소. 체크하자마자 연달아 누른 것(0.3초 안)은 무시
+    if (Date.now() - V.hit < 300) return;
+    S.trips[cur].app[id] = false; S.fold = true;
+    showToast(L('完了を取り消しました', '완료를 취소했어요'));
+    setTimeout(() => $(`#home-blocks [data-act="app:${id}"]`)?.focus({ preventScroll: true }));
   },
   tog(id) { const a = S.trips[cur].app; a[id] = !a[id]; S.fold = true; },
   fake(id) {                                        // 부산·제주: 누른 여행에만 반영
