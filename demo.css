@@ -265,7 +265,8 @@ button,a,summary{touch-action:manipulation}
 body{line-height:1.45}
 .display{line-height:1.5}
 :is(.adm,.sup9),:is(.adm,.sup9) .display{line-height:normal}        /* 한국어만 쓰는 운영 화면은 그대로 */
-.icobtn{min-width:56px}.icobtn .unread{right:16px}
+.icobtn{width:56px;min-width:56px}   /* 너비 고정: 일본어 マイページ처럼 긴 라벨은 양쪽으로 고르게 넘쳐 아이콘 위치가 언어와 상관없이 같음 */
+.icobtn .unread{right:16px}
 .meta-row .chip{min-width:200px}
 .task{min-height:66px;gap:10px;padding:9px}
 .task .go{min-width:76px;padding:0 11px}.task .state{min-width:80px;justify-content:flex-end}
