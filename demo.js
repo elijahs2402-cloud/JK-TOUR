@@ -992,11 +992,40 @@ let navTo = false, uaMove = false, enter = null;
 // 휴대폰의 '밀어서 뒤로'처럼 브라우저가 이미 화면을 움직였다면 우리 효과는 생략 (지원하는 브라우저만)
 window.addEventListener('popstate', (e) => { uaMove = !!e.hasUAVisualTransition; });
 const TABS = ['home', 'r2', 's1', 'c1', 'm1'];       // 아래 탭바가 보이는 화면
-function enterScreen(from, fwd) {                   // 들어가면 오른쪽에서, 돌아오면 왼쪽에서. 아래 메뉴끼리는 투명도만
+// 아래 탭바의 선택 표시(연녹색 알약)를 따로 그려, 탭을 바꾸면 스프링으로 미끄러지게 함. 도중에 다른 탭을 누르면 지금 자리에서 방향을 바꿈
+const tabsEl = $('.tabs'), tabInd = document.createElement('i');
+tabInd.className = 'tab-ind'; tabInd.setAttribute('aria-hidden', 'true'); tabsEl.prepend(tabInd); tabsEl.classList.add('has-ind');
+let tiX = null, tiRun = null, tiTo = null;
+function placeTabInd(move) {
+  const tab = tabsEl.querySelector('.tab[aria-current="page"]'), p = tab?.querySelector('.pill');
+  if (!p || tabsEl.hidden) { tiRun?.stop(); tiRun = null; tiX = null; tabInd.hidden = true; return; }   // 탭바가 없는 화면: 다음에 보일 때 바로 제자리
+  tabInd.hidden = false;
+  const x = tab.offsetLeft + p.offsetLeft;            // 누를 때 작아지는 효과(transform)의 영향을 받지 않는 위치
+  Object.assign(tabInd.style, { top: `${tab.offsetTop + p.offsetTop}px`, width: `${p.offsetWidth}px`, height: `${p.offsetHeight}px` });
+  const put = (v) => { tiX = v; tabInd.style.transform = `translateX(${v}px)`; };
+  if (!move || tiX === null || calm.matches) { tiRun?.stop(); tiRun = null; put(x); return; }
+  if (tiRun ? tiTo === x : Math.abs(tiX - x) < .5) return;
+  const v = tiRun ? tiRun.v : 0; tiRun?.stop(); tiTo = x;
+  tiRun = spring({ x: tiX, to: x, v, zeta: 1, response: .35, step: put, done: () => { tiRun = null; } });
+}
+window.addEventListener('resize', () => placeTabInd(false));
+// 아래 탭끼리 이동: 화면을 크게 밀지 않고(형제 화면), 탭 순서 방향으로 12px만 밀려 들어오며 나타남
+function tabEnter(el, dir) {
+  const hasFixed = (k) => getComputedStyle(k).position === 'fixed' || [...k.querySelectorAll('*')].some((d) => getComputedStyle(d).position === 'fixed');
+  const kids = [...el.children].filter((k) => !hasFixed(k));   // 화면에 고정된 칸(아래 버튼 등)을 품은 칸은 밀지 않음(밀면 고정 위치가 틀어짐)
+  const clear = () => { el.style.opacity = ''; kids.forEach((k) => { k.style.translate = ''; }); };
+  const set = (q) => { el.style.opacity = Math.min(1, q * 1.6); kids.forEach((k) => { k.style.translate = `${(1 - q) * dir * 12}px 0`; }); };
+  set(0);                                              // 첫 장면은 바로 그려 깜빡임 없음
+  const r = spring({ x: 0, to: 1000, zeta: 1, response: .35, step: (x) => set(x / 1000), done: clear });   // spring은 0.5 안에 들면 멈추므로 0→1000
+  return { cancel() { r.stop(); clear(); } };
+}
+function enterScreen(from, fwd) {                   // 들어가면 오른쪽에서, 돌아오면 왼쪽에서. 아래 탭끼리는 탭 순서 방향으로 살짝
   enter?.cancel(); enter = null;
   if (uaMove || from === route) { uaMove = false; return; }
-  const x = calm.matches || (TABS.includes(from) && TABS.includes(route)) ? 0 : fwd ? 28 : -28;
-  enter = $(route === 'home' ? '#home' : '#screen').animate({ opacity: [x ? .3 : .4, 1], ...(x ? { transform: [`translateX(${x}px)`, 'none'] } : {}) }, { duration: x ? 320 : 180, easing: 'cubic-bezier(.32,.72,0,1)' });
+  const peers = TABS.includes(from) && TABS.includes(route), el = $(route === 'home' ? '#home' : '#screen');
+  if (peers && !calm.matches) { enter = tabEnter(el, Math.sign(TABS.indexOf(route) - TABS.indexOf(from))); return; }
+  const x = calm.matches || peers ? 0 : fwd ? 28 : -28;
+  enter = el.animate({ opacity: [x ? .3 : .4, 1], ...(x ? { transform: [`translateX(${x}px)`, 'none'] } : {}) }, { duration: x ? 320 : 180, easing: 'cubic-bezier(.32,.72,0,1)' });
 }
 function onRoute() {
   const id = location.hash.slice(1);
@@ -1033,6 +1062,7 @@ function render() {
   $('#app').classList.toggle('notabs', !tabs);
   $('#app').classList.toggle('overtabs', route === 'r2' && !!$('#screen .sfoot'));   // 아래 고정 버튼을 탭바 위로 올림
   document.querySelectorAll('[data-tab]').forEach((x) => { if (x.dataset.tab === route) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+  placeTabInd(true);
   if (sheet.open && sheetName) redrawSheet();
   popMarks(oldMarks);
   if (sel && !document.contains(a)) (sheet.open ? sheet : document).querySelector(sel)?.focus({ preventScroll: true });
