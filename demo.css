@@ -298,3 +298,19 @@ body{line-height:1.45}
 .hero.staged .meta{min-height:38px}.hero.staged .stage-chips{margin-top:17px}
 @media (max-width:374px){.overtabs .two{grid-template-columns:1fr 1.5fr}.prof .av{width:84px;height:84px}.prof.small .av{width:56px;height:56px}}
 @media (max-width:345px){.sbar h1{font-size:var(--fs-body)}}
+/* 내 항목 시트: 위(제목·3단 탭) 고정 · 가운데 목록만 스크롤 · 아래(자주 추가 한 줄 + 입력) 고정 */
+.sheet.fixed:is([open],.ghost){display:flex;flex-direction:column;gap:0;overflow:hidden;padding-bottom:0}
+.sheet.fixed .mtop{flex:none;position:relative;z-index:1;margin:0 -16px;padding:12px 16px 10px;background:var(--page);transition:box-shadow .2s var(--ease)}
+.sheet.fixed .mscroll{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -16px;padding:0 16px}
+.sheet.fixed .mbot{flex:none;position:relative;z-index:1;margin:0 -16px;padding:8px 16px calc(16px + env(safe-area-inset-bottom));background:var(--page);transition:box-shadow .2s var(--ease)}
+.sheet.fixed .mbot .chips{margin:6px -16px 10px}
+.sheet.fixed .mbot .addrow{margin:0}
+.sheet.fixed .mtop.edge{box-shadow:0 10px 14px -12px rgba(11,77,59,.35)}       /* 목록이 밑으로 지나갈 때만 경계 그림자 */
+.sheet.fixed .mbot.edge{box-shadow:0 -10px 14px -12px rgba(11,77,59,.35)}
+/* 3단 탭: 흰 선택 표시를 따로 그려 스프링으로 미끄러지게 */
+.sheet.fixed .seg{position:relative}
+.sheet.fixed .seg button{position:relative;z-index:1}
+.sheet.fixed .seg [aria-pressed=true]{background:none;box-shadow:none}
+.seg-ind{position:absolute;left:0;border-radius:12px;background:#fff;box-shadow:0 3px 10px -5px rgba(11,77,59,.45);pointer-events:none}
+.cks .mgone{pointer-events:none}
+

@@ -158,16 +158,23 @@ function checklist() {
     <ul class="tasks">${list}</ul>
   </section>`;
 }
-function mineList(ph) {                            // 내 항목 목록 + 입력 + 자주 추가하는 항목
+const mkey = new WeakMap(); let mkeyN = 0;            // 내 항목마다 바뀌지 않는 번호 (삭제·되돌리기 모션에서 같은 줄을 찾기 위함)
+const mk = (o) => mkey.get(o) ?? (mkey.set(o, ++mkeyN), mkeyN);
+function mineParts(ph) {                           // 내 항목: 목록 · 입력 · 자주 추가하는 항목
   const m = S.trips[cur].mine[ph];
   const sug = { pre: [['充電器', '충전기'], ['現金（円）', '현금(엔)'], ['お土産リスト', '기념품 리스트'], ['折りたたみ傘', '접이식 우산']], arr: [['両替', '환전']], ret: [['荷物の重さ', '짐 무게'], ['パスポート', '여권'], ['搭乗券', '탑승권']] }[ph]
     .filter(([ja]) => !m.some((x) => x.t.ja === ja));
   const u = V.undo && V.undo.trip === cur && V.undo.ph === ph ? V.undo : null, at = u ? Math.min(u.n, m.length) : -1;
-  const undo = u ? `<li class="undo" role="status"><span>${esc(P(u.item.t))}${L(' を削除しました', ' 삭제했어요')}</span><button class="link" data-act="undo">${L('元に戻す', '되돌리기')}</button></li>` : '';
-  return `<ul class="cks">${m.map((x, n) => `${n === at ? undo : ''}<li><button class="ck" role="checkbox" aria-checked="${x.d}" data-act="mine:${ph}:${n}"><i>${ic('check', 3)}</i>${esc(P(x.t))}</button><button class="mini" data-act="mdel:${ph}:${n}" aria-label="${esc(P(x.t))} ${L('を削除', '삭제')}">${ic('x')}</button></li>`).join('')}${at === m.length ? undo : ''}</ul>
-    <form class="addrow" data-form="mine:${ph}"><input name="v" maxlength="30" autocomplete="off" aria-label="${L('項目を入力', '항목 입력')}" placeholder="${L('項目を入力（30文字まで）', '항목 입력 (30자까지)')}"><button class="go">${L('追加', '추가')}</button></form>
-    ${sug.length ? `<p class="lab">${L('よく追加される項目', '자주 추가하는 항목')}</p><div class="chips">${sug.map(([ja, ko]) => `<button class="pillb" data-act="msug:${ph}:${ja}:${ko}">＋ ${L(ja, ko)}</button>`).join('')}</div>` : ''}`;
+  const undo = u ? `<li class="undo" role="status" data-k="undo"><span>${esc(P(u.item.t))}${L(' を削除しました', ' 삭제했어요')}</span><button class="link" data-act="undo">${L('元に戻す', '되돌리기')}</button></li>` : '';
+  return {
+    list: `<ul class="cks">${m.map((x, n) => `${n === at ? undo : ''}<li data-k="${mk(x)}"><button class="ck" role="checkbox" aria-checked="${x.d}" data-act="mine:${ph}:${n}"><i>${ic('check', 3)}</i>${esc(P(x.t))}</button><button class="mini" data-act="mdel:${ph}:${n}" aria-label="${esc(P(x.t))} ${L('を削除', '삭제')}">${ic('x')}</button></li>`).join('')}${at === m.length ? undo : ''}</ul>`,
+    add: `<form class="addrow" data-form="mine:${ph}"><input name="v" maxlength="30" autocomplete="off" aria-label="${L('項目を入力', '항목 입력')}" placeholder="${L('項目を入力（30文字まで）', '항목 입력 (30자까지)')}"><button class="go">${L('追加', '추가')}</button></form>`,
+    sug: (cls) => (sug.length ? `<p class="lab">${L('よく追加される項目', '자주 추가하는 항목')}</p><div class="chips${cls}">${sug.map(([ja, ko]) => `<button class="pillb" data-act="msug:${ph}:${ja}:${ko}">＋ ${L(ja, ko)}</button>`).join('')}</div>` : ''),
+  };
 }
+function mineList(ph) { const x = mineParts(ph); return x.list + x.add + x.sug(''); }   // 체크리스트 화면용(예전 순서 그대로)
+// 내 항목 시트: 위(탭) 고정 · 가운데 목록만 스크롤 · 아래(자주 추가 한 줄 + 입력) 고정
+function mineSheet(ph) { const x = mineParts(ph); return `<div class="mtop">${phaseTabs()}</div><div class="mscroll">${x.list}</div><div class="mbot">${x.sug(' scroll')}${x.add}</div>`; }
 const phaseTabs = () => seg([['pre', L('出発前', '출발 전')], ['arr', L('入国後', '입국 후')], ['ret', L('帰国前', '귀국 전')]], V.phase, 'phase');
 const seg = (list, on, act) => `<div class="seg" role="group">${list.map(([k, n]) => `<button aria-pressed="${k === on}" data-act="${act}:${k}">${n}</button>`).join('')}</div>`;
 
@@ -626,7 +633,7 @@ function s9() {
 const sheet = $('#sheet');
 let sheetName = null;
 const SHEETS = {
-  mine: () => [L('自分の項目', '내 항목'), phaseTabs() + mineList(V.phase)],
+  mine: () => [L('自分の項目', '내 항목'), mineSheet(V.phase)],
   copy: () => [L('どの日に入れますか？', '어느 날에 넣을까요?'), `<div class="cards tight">${[1, 2, 3].map((d) => `<button class="row" data-act="copy:${d}" ${V.busy.copy ? 'disabled' : ''}><span class="tt"><b>Day ${d}・${P(DAYS[d])}</b><small>${[L('到着日', '도착일'), L('弘大と延南洞', '홍대와 연남동'), L('帰国日', '귀국일')][d - 1]}</small></span>${ic('next', 2)}</button>`).join('')}</div><p class="sub">${L('その日の今の予定と入れ替わります。', '그날의 지금 일정과 바뀌어요.')}</p>`],
   exp: () => [L('支出を記録', '지출 기록'), `<form class="form" data-form="exp"><label>${L('金額（ウォン）', '금액 (원)')}<input name="w" id="expw" type="number" inputmode="numeric" min="100" max="9999999" required placeholder="12000"></label><p class="sub" id="expy" aria-live="polite">${L('円に換算して表示します', '엔화로 바꿔 보여드려요')}</p>
     <p class="lab">${L('分類（選ばなければ「その他」）', '분류 (안 고르면 「기타」)')}</p><div class="chips">${[['food', L('食事', '식사')], ['cafe', L('カフェ', '카페')], ['shop', L('買い物', '쇼핑')], ['in', L('入場料', '입장료')], ['other', L('その他', '기타')]].map(([k, n]) => `<button type="button" class="pillb" data-exp="${k}" aria-pressed="${k === V.exp}">${n}</button>`).join('')}</div>
@@ -642,7 +649,89 @@ function drawSheet() {
   const [title, body] = SHEETS[sheetName]();
   sheet.lang = sheetName === 'demo' ? 'ko' : lang;
   sheet.setAttribute('aria-label', title);
+  sheet.classList.toggle('fixed', sheetName === 'mine');
   sheet.innerHTML = `<div class="shead"><i class="grab" aria-hidden="true"></i><h2 class="display">${title}</h2><button class="icob" data-act="close" aria-label="${L('閉じる', '닫기')}">${ic('x', 2)}</button></div>${body}`;
+  if (sheetName === 'mine') { segInd(); mEdges(); }
+}
+// ---- 내 항목 시트 안의 움직임 (Apple식: 튕김 없는 스프링, 도중에 다시 눌러도 지금 모습에서 이어감) ----
+const MS = { zeta: 1, response: .35 };
+let mRuns = [];                                    // 지금 움직이는 것들. 다시 그릴 때 멈추고 정리
+const mBox = (k) => sheet.querySelector(k);
+function segInd(x) {                               // 3단 탭의 흰 선택 표시를 따로 그려 미끄러지게 함
+  const seg = mBox('.mtop .seg'), b = seg?.querySelector('[aria-pressed=true]');
+  if (!b) return null;
+  const el = document.createElement('i'); el.className = 'seg-ind'; el.setAttribute('aria-hidden', 'true');
+  Object.assign(el.style, { top: `${b.offsetTop}px`, height: `${b.offsetHeight}px`, width: `${b.offsetWidth}px`, transform: `translateX(${x ?? b.offsetLeft}px)` });
+  seg.prepend(el);
+  return { el, to: b.offsetLeft };
+}
+function mEdges() {                                // 목록이 위·아래 고정 칸 밑으로 지나갈 때만 경계 그림자
+  const s = mBox('.mscroll'); if (!s) return;
+  mBox('.mtop').classList.toggle('edge', s.scrollTop > 0);
+  mBox('.mbot').classList.toggle('edge', s.scrollTop + s.clientHeight < s.scrollHeight - 1);
+}
+sheet.addEventListener('scroll', (e) => { if (e.target.classList?.contains('mscroll')) mEdges(); }, true);
+function mSnap() {                                 // 다시 그리기 전, 지금 화면에 보이는 모습을 기억
+  const s = mBox('.mscroll'); if (sheetName !== 'mine' || !s) return null;
+  const ind = mBox('.seg-ind');
+  return {
+    ph: [...mBox('.mtop .seg').children].filter((x) => x.tagName === 'BUTTON').findIndex((x) => x.getAttribute('aria-pressed') === 'true'),
+    h: sheet.getBoundingClientRect().height, top: s.scrollTop,
+    ind: ind ? new DOMMatrix(getComputedStyle(ind).transform).m41 : null,
+    rows: [...s.querySelectorAll('.cks > li:not(.mgone)')].map((x) => ({ k: x.dataset.k, h: x.getBoundingClientRect().height, html: x.outerHTML, cls: x.className })),
+  };
+}
+function mRun(o) {                                 // 진행도 0→1. spring은 0.5px 안에 들면 멈추므로 0→1000으로 돌리고 나눠 씀
+  o.step(0); const r = spring({ x: 0, to: 1000, ...MS, step: (x) => o.step(x / 1000), done: o.done }); mRuns.push(r); return r;   // 첫 장면은 바로 그려 깜빡임 없음
+}
+function mStop() { mRuns.forEach((r) => r.stop()); mRuns = []; }
+function redrawSheet() {
+  const o = mSnap();
+  mStop();
+  drawSheet();
+  if (!o || sheetName !== 'mine') return;
+  const s = mBox('.mscroll'), ph = [...mBox('.mtop .seg').children].filter((x) => x.tagName === 'BUTTON').findIndex((x) => x.getAttribute('aria-pressed') === 'true');
+  const same = ph === o.ph;
+  if (same) s.scrollTop = o.top;                   // 같은 탭이면 스크롤 위치 유지
+  if (calm.matches) { if (!same) s.animate({ opacity: [0, 1] }, 150); mEdges(); return; }   // 움직임 줄이기: 짧은 흐려짐만
+  sheet.style.height = '';                         // 도중에 멈춘 높이 모션 값은 지우고
+  const H = sheet.getBoundingClientRect().height;  // 바뀐 뒤 시트 높이(목표)
+  const ul = s.querySelector('.cks'), now = [...ul.children];
+  const lerp = (a, b, q) => a + (b - a) * q;
+  if (!same) {                                     // 탭 바꾸기: 선택 표시가 미끄러지고, 목록은 누른 쪽에서 들어옴
+    const ind = segInd(o.ind); mBox('.seg-ind:not(:first-child)')?.remove();
+    const dir = ph > o.ph ? 1 : -1;
+    mRun({ step: (q) => { if (ind) ind.el.style.transform = `translateX(${lerp(o.ind ?? ind.to, ind.to, q)}px)`; ul.style.transform = `translateX(${(1 - q) * dir * 32}px)`; ul.style.opacity = Math.min(1, q * 1.8); },
+      done: () => { ul.style.transform = ''; ul.style.opacity = ''; } });
+  } else {                                         // 같은 탭: 새 줄은 펼치고, 없어진 줄은 그 자리에서 접음
+    const had = new Map(o.rows.map((x) => [x.k, x])), keep = new Set(now.map((x) => x.dataset.k));
+    const grow = now.map((x) => ({ el: x, from: had.get(x.dataset.k)?.h ?? 0, to: x.getBoundingClientRect().height })).filter((x) => x.to - x.from > 1);   // 새 줄 + 펼치는 도중이던 줄
+    const gone = [];
+    o.rows.forEach((r, i) => {
+      if (keep.has(r.k)) return;
+      const next = o.rows.slice(i + 1).find((x) => keep.has(x.k));
+      const t = document.createElement('template'); t.innerHTML = r.html;
+      const g = t.content.firstElementChild; g.classList.add('mgone'); g.inert = true; g.setAttribute('aria-hidden', 'true'); g.removeAttribute('role');
+      ul.insertBefore(g, next ? ul.querySelector(`:scope > li[data-k="${next.k}"]`) : null);
+      gone.push({ el: g, from: r.h, to: 0 });
+    });
+    const moving = [...grow, ...gone];
+    const added = grow.some((x) => x.el.dataset.k !== 'undo' && !had.has(x.el.dataset.k));
+    const end = added ? s.scrollHeight - s.clientHeight + gone.reduce((a, x) => a - x.from, 0) : null, st = s.scrollTop;   // 새 항목이면 그 줄까지 내려감
+    if (moving.length) {
+      moving.forEach((x) => { x.el.style.overflow = 'hidden'; x.el.style.minHeight = '0'; });   // 되돌리기 줄의 최소 높이(48px)도 움직이는 동안은 풂
+      mRun({ step: (q) => {
+        moving.forEach((x) => { x.el.style.height = `${lerp(x.from, x.to, q)}px`; x.el.style.opacity = x.to ? Math.min(1, x.from / x.to + q * 1.6) : 1 - Math.min(1, q * 1.6); });
+        if (end !== null) s.scrollTop = lerp(st, end, q);
+        mEdges();
+      }, done: () => { gone.forEach((x) => x.el.remove()); grow.forEach((x) => { x.el.style.height = ''; x.el.style.overflow = ''; x.el.style.opacity = ''; x.el.style.minHeight = ''; }); mEdges(); } });
+    }
+  }
+  if (Math.abs(H - o.h) > 1) {                     // 목록 길이가 바뀌면 시트 높이도 툭 바뀌지 않고 스프링으로
+    sheet.style.height = `${o.h}px`;
+    mRun({ step: (q) => { sheet.style.height = `${lerp(o.h, H, q)}px`; mEdges(); }, done: () => { sheet.style.height = ''; mEdges(); } });
+  }
+  mEdges();
 }
 let sy = 0, srun = null, ghost = null;              // 창이 내려간 거리(px), 움직이는 스프링, 닫히는 중인 그림자 창
 function setSheetY(y) {
@@ -666,13 +755,15 @@ function closeSheet(v = 0) {
   if (sheet.open) {
     if (srun) { v = v || srun.v; srun.stop(); srun = null; }
     ghost?.end();
-    const el = document.createElement('div'), dim = document.createElement('div'), h = sheet.offsetHeight, top = sheet.scrollTop;
-    el.className = 'sheet ghost'; el.inert = true; el.lang = sheet.lang; el.innerHTML = sheet.innerHTML;
+    mStop(); sheet.style.height = '';
+    const el = document.createElement('div'), dim = document.createElement('div'), h = sheet.offsetHeight, top = sheet.scrollTop, mtop = mBox('.mscroll')?.scrollTop;
+    el.className = `sheet ghost${sheet.classList.contains('fixed') ? ' fixed' : ''}`; el.inert = true; el.lang = sheet.lang; el.innerHTML = sheet.innerHTML;
     el.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
     dim.className = 'scrim';
     const draw = (y) => { el.style.transform = `translateY(${y}px)`; dim.style.opacity = Math.max(0, 1 - Math.max(0, y) / h); };
     draw(sy);
     sheet.close(); document.body.append(dim, el); el.scrollTop = top;
+    if (mtop) el.querySelector('.mscroll').scrollTop = mtop;
     // 키보드 위치를 이 창을 연 버튼으로 되돌림 (화면을 다시 그리면 원래 버튼이 새것으로 바뀌므로 직접 찾음)
     const opener = sheetName === 'demo' ? '[data-logo]' : `[data-act="sheet:${sheetName}"]`;
     [...document.querySelectorAll(`#app ${opener}`)].find((x) => x.getClientRects().length)?.focus({ preventScroll: true });
@@ -942,7 +1033,7 @@ function render() {
   $('#app').classList.toggle('notabs', !tabs);
   $('#app').classList.toggle('overtabs', route === 'r2' && !!$('#screen .sfoot'));   // 아래 고정 버튼을 탭바 위로 올림
   document.querySelectorAll('[data-tab]').forEach((x) => { if (x.dataset.tab === route) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
-  if (sheet.open && sheetName) drawSheet();
+  if (sheet.open && sheetName) redrawSheet();
   popMarks(oldMarks);
   if (sel && !document.contains(a)) (sheet.open ? sheet : document).querySelector(sel)?.focus({ preventScroll: true });
   save();
