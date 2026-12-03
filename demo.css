@@ -8,11 +8,8 @@ button{text-align:inherit}
 :where(input,select,summary,[role=checkbox]):focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 
 /* ----- 상단 서울 칸: 여행 전이 아닐 때 ----- */
-.hero.staged .hi{display:block;font-size:var(--fs-sub);font-weight:700;color:#3C4A44;max-width:240px}
-.hero.staged .count .big{font-size:var(--fs-lg);line-height:1.25;margin-top:4px;max-width:230px}
 .hero.staged .meta{max-width:200px}
 .stage-chips{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
-@media (max-width:389px){.hero.staged .count .big{font-size:var(--fs-lg)}}
 
 /* ----- 홈 블록 ----- */
 .prog.folded{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:60px;padding:14px 18px;font-size:var(--fs-body);font-weight:700}
@@ -180,9 +177,6 @@ summary{font-size:var(--fs-sub);color:var(--green-ink);min-height:44px;display:f
 .steps li+li::before{left:calc(-50% + 15px);right:calc(50% + 15px)}
 .links.in{margin-left:0}
 .sbody>.ck{flex:none}
-/* 출발 전날 큰 문구(두 줄) */
-.count b.eve{font-size:var(--fs-xl);line-height:1.15;margin-top:2px}
-@media (max-width:345px){.count b.eve{font-size:var(--fs-xl)}}
 
 /* ===== 움직임과 터치 반응 ===== */
 /* 창: 위로 더 끌어도 아래가 비지 않게 같은 색을 이어 둠 */
@@ -195,8 +189,8 @@ summary{font-size:var(--fs-sub);color:var(--green-ink);min-height:44px;display:f
 
 /* 누르는 순간 바로 반응하고, 떼면 부드럽게 돌아옴 */
 button,a,summary{touch-action:manipulation}
-:is(.icob,.mini,.pillb,.ck,.link,.state,.q3,.tab,.seg button,.stepper button,.trip-dots button,.trip-side,.prog.folded,.admnav button,.phr button,.kv.plain,summary){transition:transform .2s var(--ease),opacity .2s var(--ease),background-color .2s var(--ease)}
-:is(.icob,.mini,.pillb,.q3,.tab,.stepper button,.trip-dots button,.trip-side):not(:disabled):active{transform:scale(.93)}
+:is(.icob,.mini,.pillb,.ck,.link,.state,.q3,.tab,.seg button,.stepper button,.trip-dots button,.prog.folded,.admnav button,.phr button,.kv.plain,summary){transition:transform .2s var(--ease),opacity .2s var(--ease),background-color .2s var(--ease)}
+:is(.icob,.mini,.pillb,.q3,.tab,.stepper button,.trip-dots button):not(:disabled):active{transform:scale(.93)}
 :is(.prog.folded,.seg button,.admnav button,.phr button):not(:disabled):active{transform:scale(.98)}
 :is(.icob,.mini,.stepper button):not(:disabled):active{background-color:#D3EBE0}
 :is(.link,.state,.ck,.kv.plain,summary):active{opacity:.5}

@@ -41,7 +41,7 @@
     --ease:cubic-bezier(.32,.72,0,1); /* 질량감 있는 감속 곡선 */
     --t-press:120ms; --t-ui:240ms;
     /* 글자 크기 7단계: 설명 작게 · 설명 · 본문 · 제목 · 큰 제목 · 숫자 · 첫 화면 숫자 (입력 칸만 아이폰 확대를 막으려고 16px) */
-    --fs-cap:12px; --fs-sub:13px; --fs-body:15px; --fs-h:20px; --fs-lg:24px; --fs-xl:32px; --fs-hero:46px;
+    --fs-cap:12px; --fs-sub:13px; --fs-body:15px; --fs-h:20px; --fs-lg:24px; --fs-xl:32px; --fs-hero:46px; --fs-title:40px;
     --r-out:28px; --r-in:22px;
     --tabbar:66px;
   }
@@ -72,7 +72,7 @@
 
   /* ===== ① 헤더 + ② 히어로 ===== */
   .top{position:relative;padding:calc(10px + env(safe-area-inset-top)) 16px 22px;
-    background:radial-gradient(230px 200px at calc(100% - 70px) 172px,#D0F4DC 40%,rgba(208,244,220,0) 100%),radial-gradient(120% 80% at 100% 0%,#D3F0E3 0%,transparent 60%),linear-gradient(180deg,var(--mint) 0%,#EEF8F3 100%);
+    background:linear-gradient(110deg,#EEF8F3 0%,#E4F5EE 55%,#E0F5FF 100%);
     border-radius:0 0 32px 32px;overflow:hidden}
   .hdr{display:flex;align-items:center;gap:6px;position:relative;z-index:2}
   .logo{font-size:var(--fs-lg);font-weight:800;color:var(--green);letter-spacing:.02em;margin-right:auto;white-space:nowrap;
@@ -92,17 +92,19 @@
   .trip-track:focus-visible{outline:3px solid var(--focus);outline-offset:-3px;border-radius:12px}
   .hero{position:relative;flex:0 0 100%;min-width:0;min-height:190px;padding:28px 16px 0;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always}
   .trip-pager{position:relative;z-index:2;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:2px 0 -18px}
-  .trip-pager[hidden],.trip-side[hidden]{display:none}
+  .trip-pager[hidden]{display:none}
   .trip-dots{grid-column:2;display:flex}
   .trip-dots button{width:44px;height:44px;display:grid;place-items:center}                         /* 점은 작아도 누르는 자리는 44px */
-  .trip-side{display:inline-flex;align-items:center;gap:2px;min-width:44px;height:44px;padding:0 6px;font-size:var(--fs-sub);font-weight:700;color:var(--green-ink);border-radius:12px;white-space:nowrap}
-  .trip-side svg{width:16px;height:16px}
-  .trip-side.prev{grid-column:1;justify-self:start;margin-left:-6px}
-  .trip-side.next{grid-column:3;justify-self:end;margin-right:-6px}
   .trip-pager i{width:8px;height:8px;border-radius:99px;background:rgba(11,77,59,.4);transition:width var(--t-ui) var(--ease),background-color var(--t-ui) var(--ease)}
   .trip-pager [aria-current] i{width:20px;background:var(--green)}
-  .count{position:relative;z-index:1;font-size:var(--fs-body);font-weight:700;color:var(--green-deep)}
-  .count b{display:block;font-size:var(--fs-hero);line-height:1.05;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+  /* 지난 여행·새 여행 카드 (기획서 v0.7 결정 72). 지난 여행은 서울 그림을 흐리게 다시 써서 새로 받는 용량 없음 */
+  .hero.past .hero-art{filter:grayscale(.6);opacity:.5}
+  .hero-art.art-new{right:20px;top:34px;width:112px;height:112px;border:2px dashed rgba(11,77,59,.28);border-radius:50%;
+    display:grid;place-items:center;color:var(--green);font-size:48px;font-weight:300;line-height:1}
+  @media (max-width:389px){.hero-art.art-new{width:100px;height:100px;top:40px}}
+  .count{position:relative;z-index:1}   /* 히어로 6장 공통: 라벨(13px) → 제목(40px) → 날짜 줄 */
+  .count .hi{display:block;max-width:240px;font-size:var(--fs-sub);font-weight:700;color:#3C4A44}
+  .count b{display:block;margin-top:2px;font-size:var(--fs-title);line-height:1.2;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
   .count b em{font-style:normal;color:var(--green-ink);position:relative;display:inline-block}
   .count b em::after{content:"";position:absolute;left:-2px;right:-4px;bottom:2px;height:6px;border-radius:6px;background:var(--orange);opacity:.85;z-index:-1;
     transform-origin:left;transform:scaleX(1)}
@@ -120,16 +122,16 @@
   .chip svg{width:16px;height:16px;color:var(--warn-icon)}
   .link{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 6px;font-size:var(--fs-sub);font-weight:700;color:var(--green-ink);border-radius:12px}
   .link svg{width:14px;height:14px}
-  .link.soon{gap:6px;color:#3C4A44}.soon small{font-size:var(--fs-cap);font-weight:500}
+  .when .edit{display:inline-grid;place-items:center;width:44px;height:44px;margin:-12px -12px -12px -8px;vertical-align:middle;color:#3C4A44;border-radius:12px}   /* 여행 설정: 날짜 오른쪽 연필. 누르는 자리 44px, 음수 여백으로 줄 높이는 그대로 */
+  .when .edit svg{width:15px;height:15px}
+  .hero:not(.is-home) .edit{display:none}   /* 홈 기준 여행 카드에만 */
   .wx{display:block;line-height:1.35}.wx small{display:block;font-size:var(--fs-cap);color:#3C4A44}
-  .hero-art{position:absolute;right:-12px;top:-8px;width:170px;height:170px;background:center/contain no-repeat;
-    /* 네모난 그림 바탕이 드러나지 않게 왼쪽·위·아래 가장자리만 흐림 */
-    -webkit-mask-image:linear-gradient(90deg,transparent,#000 20%),linear-gradient(180deg,transparent,#000 32%,#000 92%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 20%),linear-gradient(180deg,transparent,#000 32%,#000 92%,transparent);mask-composite:intersect}
+  .hero-art{position:absolute;right:-12px;top:-8px;width:170px;height:170px;background:center/contain no-repeat}
   .meta-row .link:first-child{margin-left:-6px}
 
-  .art-seoul{background-image:url(assets/hero-seoul-paper.png)}
-  .art-busan{background-image:url(assets/hero-busan-paper.png)}
-  .art-jeju{background-image:url(assets/hero-jeju-paper.png)}
+  .art-seoul{background-image:url(assets/hero-seoul-transparent.png)}
+  .art-busan{background-image:url(assets/hero-busan-transparent.png)}
+  .art-jeju{background-image:url(assets/hero-jeju-transparent.png)}
   /* 좁은 폰: 세 자리 숫자(108일)가 가방과 겹치지 않게 그림과 글자를 줄임 */
   @media (max-width:389px){.hero-art{width:160px;height:160px;top:2px}}
   @media (max-width:345px){.hero-art{width:136px;height:136px;top:20px}.count b{font-size:var(--fs-xl)}.meta{max-width:180px}.meta-row .link{margin-left:-6px}}
@@ -140,7 +142,7 @@
 
   /* ===== ③ 출발 전 준비 ===== */
   .prog{position:relative;overflow:hidden;color:#fff;padding:16px 18px 18px;border-radius:var(--r-in);
-    background:radial-gradient(90% 120% at 100% 0%,#13705A 0%,transparent 55%),var(--green-deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+    background:linear-gradient(131deg,#085E4C 0%,#095845 20%,#095340 40%,#0A503D 60%,#0A4E3B 80%,#0B4D3B 100%)}   /* 피그마 JK-TOUR 20:5915 렌더 픽셀에 맞춘 값 (피그마가 내보낸 CSS 값은 실제 색과 달라 쓰지 않음) */
   .prog h2{font-size:var(--fs-h);font-weight:800}
   .prog p{margin-top:2px;font-size:var(--fs-sub);color:var(--on-deep)}
   .bar{margin-top:14px;display:flex;align-items:center;gap:10px}
@@ -247,7 +249,7 @@
   }
 </style>
 <!-- 시연 화면(기획서 v0.5)용 모양 -->
-<link rel="stylesheet" href="demo.css?v=16">
+<link rel="stylesheet" href="demo.css?v=25">
 </head>
 <body>
 <div class="app" id="app">
@@ -313,63 +315,64 @@
     </header>
 
     <div class="trips">
-      <h1 class="sr" id="h-count" data-i18n="tripsAll">予定の旅行 3件</h1>
-      <div class="trip-track" id="trip-track" tabindex="0" role="region" aria-label="予定の旅行（横にスクロール）" data-i18n-aria="tripsAria">
-        <div class="hero" id="hero-seoul" role="group" aria-labelledby="h-trip1">
+      <h1 class="sr" id="h-count" data-i18n="tripsAll">旅行 5件（予定 3件）</h1>
+      <div class="trip-track" id="trip-track" tabindex="0" role="region" aria-label="旅行（横にスクロール）" data-i18n-aria="tripsAria">
+        <!-- 카드 순서: 지난 여행 2개 · 처음 카드(서울) · 예정 여행 · 새 여행 (기획서 v0.7 결정 72) -->
+        <div class="hero staged past" data-card="p1" role="group" aria-labelledby="h-past1">
           <div class="hero-art art-seoul" aria-hidden="true"></div>
-          <h2 class="count display" id="h-trip1" data-i18n-html="trip1">ソウル旅行まで<b>あと<em>3</em>日</b></h2>
-          <p class="meta" data-i18n-html="meta1"><span class="when"><span class="nw">12月5日(土)</span><wbr><span class="nw">〜7日(月)</span></span><span class="facts"><span class="fact pax">2名</span><span class="fact loc">ソウル・明洞</span></span></p>
-          <div class="meta-row" id="seoul-pre">
-        <span class="chip"><svg
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="1.5"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <circle cx="12" cy="12" r="4" />
-  <path d="M12 2v2" />
-  <path d="M12 20v2" />
-  <path d="m4.93 4.93 1.41 1.41" />
-  <path d="m17.66 17.66 1.41 1.41" />
-  <path d="M2 12h2" />
-  <path d="M20 12h2" />
-  <path d="m6.34 17.66-1.41 1.41" />
-  <path d="m19.07 4.93-1.41 1.41" />
-</svg><span class="wx"><small data-i18n="weatherBase">天気の例（日付の指定なし）</small><span data-i18n="weather">晴れ −2〜5℃</span></span></span>
-            <a class="link soon" href="#" data-x><span data-i18n="tripSettings">旅行設定</span><small data-i18n="soon">準備中</small></a>
+          <h2 class="count display" id="h-past1" data-i18n-html="past1"><span class="hi">終わった旅</span><b class="big">ソウル・春</b></h2>
+          <p class="meta" data-i18n-html="pmeta1"><span class="when"><span class="nw">2026年3月1日(日)</span><wbr><span class="nw">〜3日(火)</span></span><span class="facts"><span class="fact pax">2名</span></span></p>
+          <div class="meta-row">
+            <button type="button" class="link" data-x><span data-i18n="pubRoute">ルートを公開する</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+            <button type="button" class="link viewrow" data-view="p1"><span data-i18n="viewTrip">この旅を見る</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
           </div>
+        </div>
+        <div class="hero staged past" data-card="p0" role="group" aria-labelledby="h-past0">
+          <div class="hero-art art-seoul" aria-hidden="true"></div>
+          <h2 class="count display" id="h-past0" data-i18n-html="past0"><span class="hi">終わった旅</span><b class="big">ソウル・夏</b></h2>
+          <p class="meta" data-i18n-html="pmeta0"><span class="when"><span class="nw">2026年8月10日(月)</span><wbr><span class="nw">〜12日(水)</span></span><span class="facts"><span class="fact pax">2名</span></span></p>
+          <div class="meta-row">
+            <button type="button" class="link" data-go="m2"><span data-i18n="pubOn">公開中・♡ 12</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+            <button type="button" class="link viewrow" data-view="p0"><span data-i18n="viewTrip">この旅を見る</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <div class="hero" id="hero-seoul" data-card="t0" role="group" aria-labelledby="h-trip1">
+          <div class="hero-art art-seoul" aria-hidden="true"></div>
+          <h2 class="count display" id="h-trip1" data-i18n-html="trip1"><span class="hi">ソウル旅行まで</span><b>あと<em>3</em>日</b></h2>
+          <p class="meta" data-i18n-html="meta1"><span class="when"><span class="nw">2026年12月5日(土)</span><wbr><span class="nw">〜7日(月)<a class="edit" href="#" data-x aria-label="旅行設定"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></a></span></span><span class="facts"><span class="fact pax">2名</span><span class="fact loc">ソウル・明洞</span></span></p>
           <div class="stage-chips" id="seoul-stage" hidden></div>
-        </div>
-        <div class="hero" role="group" aria-labelledby="h-trip2">
-          <div class="hero-art art-busan" aria-hidden="true"></div>
-          <h2 class="count display" id="h-trip2" data-i18n-html="trip2">釜山旅行まで<b>あと<em>44</em>日</b></h2>
-          <p class="meta" data-i18n-html="meta2"><span class="when"><span class="nw">2027年1月15日(金)</span><wbr><span class="nw">〜17日(日)</span></span><span class="facts"><span class="fact pax">2名</span></span></p>
-          <div class="meta-row">
-            <a class="link soon" href="#" data-x><span data-i18n="tripSettings">旅行設定</span><small data-i18n="soon">準備中</small></a>
+          <div class="meta-row viewrow" hidden>
+            <button type="button" class="link" data-view="t0"><span data-i18n="viewTrip">この旅を見る</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
           </div>
         </div>
-        <div class="hero" role="group" aria-labelledby="h-trip3">
+        <div class="hero" data-card="t1" role="group" aria-labelledby="h-trip2">
+          <div class="hero-art art-busan" aria-hidden="true"></div>
+          <h2 class="count display" id="h-trip2" data-i18n-html="trip2"><span class="hi">釜山旅行まで</span><b>あと<em>44</em>日</b></h2>
+          <p class="meta" data-i18n-html="meta2"><span class="when"><span class="nw">2027年1月15日(金)</span><wbr><span class="nw">〜17日(日)<a class="edit" href="#" data-x aria-label="旅行設定"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></a></span></span><span class="facts"><span class="fact pax">2名</span></span></p>
+          <div class="meta-row viewrow">
+            <button type="button" class="link" data-view="t1"><span data-i18n="viewTrip">この旅を見る</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <div class="hero" data-card="t2" role="group" aria-labelledby="h-trip3">
           <div class="hero-art art-jeju" aria-hidden="true"></div>
-          <h2 class="count display" id="h-trip3" data-i18n-html="trip3">済州旅行まで<b>あと<em>108</em>日</b></h2>
-          <p class="meta" data-i18n-html="meta3"><span class="when"><span class="nw">2027年3月20日(土)</span><wbr><span class="nw">〜22日(月)</span></span><span class="facts"><span class="fact pax">4名</span></span></p>
+          <h2 class="count display" id="h-trip3" data-i18n-html="trip3"><span class="hi">済州旅行まで</span><b>あと<em>108</em>日</b></h2>
+          <p class="meta" data-i18n-html="meta3"><span class="when"><span class="nw">2027年3月20日(土)</span><wbr><span class="nw">〜22日(月)<a class="edit" href="#" data-x aria-label="旅行設定"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></a></span></span><span class="facts"><span class="fact pax">4名</span></span></p>
+          <div class="meta-row viewrow">
+            <button type="button" class="link" data-view="t2"><span data-i18n="viewTrip">この旅を見る</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <!-- 새 여행 카드: 항상 맨 오른쪽. 여행 만들기 화면(H2-1)은 시안에 없어 준비 중 안내 -->
+        <div class="hero staged" data-card="new" role="group" aria-labelledby="h-new">
+          <div class="hero-art art-new" aria-hidden="true">＋</div>
+          <h2 class="count display" id="h-new" data-i18n-html="newTrip"><span class="hi">次はどこへ？</span><b class="big">新しい旅</b></h2>
+          <p class="meta" data-i18n="newMeta">日程・予算・サポーターをまとめて準備</p>
           <div class="meta-row">
-            <a class="link soon" href="#" data-x><span data-i18n="tripSettings">旅行設定</span><small data-i18n="soon">準備中</small></a>
+            <button type="button" class="link" data-x><span data-i18n="makeTrip">＋ 旅をつくる</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
           </div>
         </div>
       </div>
       <div class="trip-pager" id="trip-pager">
-        <button type="button" class="trip-side prev" id="trip-prev" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg><span></span></button>
-        <div class="trip-dots">
-          <button type="button" aria-current="true" aria-label="ソウル旅行を表示" data-i18n-aria="go1"><i></i></button>
-          <button type="button" aria-label="釜山旅行を表示" data-i18n-aria="go2"><i></i></button>
-          <button type="button" aria-label="済州旅行を表示" data-i18n-aria="go3"><i></i></button>
-        </div>
-        <button type="button" class="trip-side next" id="trip-next" aria-label="釜山旅行を表示"><span>釜山</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+        <div class="trip-dots"><!-- 보이는 카드 수만큼 점을 스크립트가 만듦 --></div>
       </div>
       <p class="sr" id="trip-status" role="status"></p>
     </div>
@@ -467,14 +470,21 @@
     title: '토모타비｜서울 여행 시연(리디자인 v4)',
     logoAria: '토모타비 홈', langGroup: '표시 언어',
     bellAria: '알림(읽지 않은 알림 있음)', bell: '알림', mypage: '마이페이지',
-    tripsAll: '예정된 여행 3개', tripsAria: '예정된 여행(옆으로 넘겨 보기)', go1: '서울 여행 보기', go2: '부산 여행 보기', go3: '제주 여행 보기',
-    trip1: '서울 여행까지<b><em>3</em>일 남음</b>',
-    meta1: '<span class="when"><span class="nw">12월 5일(토)</span><wbr><span class="nw">~7일(월)</span></span><span class="facts"><span class="fact pax">2명</span><span class="fact loc">서울·명동</span></span>',
-    trip2: '부산 여행까지<b><em>44</em>일 남음</b>',
-    meta2: '<span class="when"><span class="nw">2027년 1월 15일(금)</span><wbr><span class="nw">~17일(일)</span></span><span class="facts"><span class="fact pax">2명</span></span>',
-    trip3: '제주 여행까지<b><em>108</em>일 남음</b>',
-    meta3: '<span class="when"><span class="nw">2027년 3월 20일(토)</span><wbr><span class="nw">~22일(월)</span></span><span class="facts"><span class="fact pax">4명</span></span>',
-    weather: '맑음 −2~5℃', tripSettings: '여행 설정', soon: '준비 중', weatherBase: '날씨 예시(날짜 지정 없음)',
+    tripsAll: '여행 5개(예정 3개)', tripsAria: '여행(옆으로 넘겨 보기)',
+    // 지난 여행·새 여행 카드와 카드 버튼 (기획서 v0.7 결정 72)
+    past1: '<span class="hi">지난 여행</span><b class="big">서울·봄</b>',
+    pmeta1: '<span class="when"><span class="nw">2026년 3월 1일(일)</span><wbr><span class="nw">~3일(화)</span></span><span class="facts"><span class="fact pax">2명</span></span>',
+    past0: '<span class="hi">지난 여행</span><b class="big">서울·여름</b>',
+    pmeta0: '<span class="when"><span class="nw">2026년 8월 10일(월)</span><wbr><span class="nw">~12일(수)</span></span><span class="facts"><span class="fact pax">2명</span></span>',
+    newTrip: '<span class="hi">다음은 어디로?</span><b class="big">새 여행</b>', newMeta: '일정·예산·서포터를 한 번에 준비',
+    viewTrip: '이 여행 보기', makeTrip: '＋ 여행 만들기', pubRoute: '루트 공개하기', pubOn: '공개 중 · ♡ 12',
+    trip1: '<span class="hi">서울 여행까지</span><b><em>3</em>일 남음</b>',
+    meta1: '<span class="when"><span class="nw">2026년 12월 5일(토)</span><wbr><span class="nw">~7일(월)<a class="edit" href="#" data-x aria-label="여행 설정"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></a></span></span><span class="facts"><span class="fact pax">2명</span><span class="fact loc">서울·명동</span></span>',
+    trip2: '<span class="hi">부산 여행까지</span><b><em>44</em>일 남음</b>',
+    meta2: '<span class="when"><span class="nw">2027년 1월 15일(금)</span><wbr><span class="nw">~17일(일)<a class="edit" href="#" data-x aria-label="여행 설정"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></a></span></span><span class="facts"><span class="fact pax">2명</span></span>',
+    trip3: '<span class="hi">제주 여행까지</span><b><em>108</em>일 남음</b>',
+    meta3: '<span class="when"><span class="nw">2027년 3월 20일(토)</span><wbr><span class="nw">~22일(월)<a class="edit" href="#" data-x aria-label="여행 설정"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></a></span></span><span class="facts"><span class="fact pax">4명</span></span>',
+    weather: '맑음 −2~5℃', weatherBase: '날씨 예시(날짜 지정 없음)',
     prep: '서울 여행 준비',
     warnAria: '날씨 알림',
     warn: '<b>12월 6일(일) 오후부터 비 예보가 있어요.</b><br>실내에서 갈 만한 곳도 살펴보세요.',
@@ -571,39 +581,91 @@
   cards.forEach((c) => railIo.observe(c));
 
   // ---- 6. 여행 넘기기: 밀기(손가락·마우스) / 점 누르기 / 키보드 화살표 ----
+  // 기획서 v0.7 결정 72: 카드를 넘겨도 아래 내용(준비·알림·추천)은 그대로.
+  //   카드의 「この旅を見る」(이 여행 보기)를 눌러야 홈 아래가 그 여행 기준으로 바뀜.
+  //   pos = 지금 보고 있는 카드 위치, cur(TRIPS 번호)·pastSel(지난 여행 카드) = 홈 아래의 기준 여행
   const track = document.getElementById('trip-track');
-  const tripDots = document.querySelectorAll('.trip-dots button');
+  const dotBox = document.querySelector('.trip-dots');
   const recImgs = rail.querySelectorAll('img');
   const calm = matchMedia('(prefers-reduced-motion:reduce)');   // 움직임 줄이기 설정
   let target = null;                                            // 자동으로 이동 중인 목적지
-  const pager = document.getElementById('trip-pager'), prevBtn = document.getElementById('trip-prev'), nextBtn = document.getElementById('trip-next');
-  const many = TRIPS.length > 1;                                // 여행이 하나뿐이면 넘기기 표시와 끌기를 모두 끔
-  pager.hidden = !many;
-  if (!many) track.removeAttribute('tabindex');
-  [...track.children].forEach((el, i) => { el.hidden = i >= TRIPS.length; });
-  tripDots.forEach((el, i) => { el.hidden = i >= TRIPS.length; });
-  function drawPager() {                                        // 앞뒤 여행 이름
-    [[prevBtn, cur - 1], [nextBtn, cur + 1]].forEach(([b, i]) => {
-      if (!TRIPS[i] && document.activeElement === b) tripDots[cur].focus({ preventScroll: true });   // 버튼이 사라져도 키보드 위치를 잃지 않게
-      b.hidden = !TRIPS[i];
-      if (!TRIPS[i]) return;
-      b.querySelector('span').textContent = TRIPS[i][lang].city;
-      b.setAttribute('aria-label', t(`go${i + 1}`));
+  const pager = document.getElementById('trip-pager');   // 점만 둠 (카드 6장이라 앞뒤 이름 버튼은 자리가 없어 뺌, 2026-12-03 사용자 결정)
+  // 지난 여행 카드(p0·p1) 보이기 스위치. 이번 시연에서는 끔(사용자 결정 2026-12-03). true로 바꾸면 카드·점·여행 수가 원래대로 돌아옴
+  const SHOW_PAST = false;
+  // 카드 이름(점의 화면낭독기용 이름·안내). 서울이 여러 개라 지난 여행은 달을 붙임
+  const CARD_NAME = {
+    p1: { ja: 'ソウル・3月', ko: '서울·3월' }, p0: { ja: 'ソウル・8月', ko: '서울·8월' },
+    t0: { ja: 'ソウル', ko: '서울' }, t1: { ja: '釜山', ko: '부산' }, t2: { ja: '済州', ko: '제주' }, new: { ja: '新しい旅', ko: '새 여행' },
+  };
+  let tcards = [], tripDots = [], pos = 0, cardSig = '';
+  let pastSel = null;                                           // 홈 아래를 지난 여행(p0·p1) 기준으로 볼 때 그 카드 이름
+  const homeKey = () => pastSel ?? `t${cur}`;
+  const cardName = (c) => CARD_NAME[c.dataset.card][lang];
+  const showLabel = (c) => (lang === 'ja' ? `${cardName(c)}を表示` : `${cardName(c)} 보기`);
+  const firstPos = () => Math.max(0, tcards.findIndex((c) => c.dataset.card === 't0'));   // 처음 보이는 카드 = 서울
+  // 시점에 맞게 보일 카드를 정함. 귀국 후 시연은 "예정 여행 없음"으로 보고 부산·제주를 숨김(사용자 결정 2026-12-03)
+  function layoutCards() {
+    const aft = ended();
+    [...track.children].forEach((c) => { c.hidden = (aft && (c.dataset.card === 't1' || c.dataset.card === 't2')) || (!SHOW_PAST && c.classList.contains('past')); });
+    tcards = [...track.children].filter((c) => !c.hidden);
+    const sig = tcards.map((c) => c.dataset.card).join();
+    if (sig !== cardSig) {                                      // 카드 구성이 바뀌었을 때만 점을 다시 만들고 처음 카드로
+      cardSig = sig;
+      dotBox.innerHTML = tcards.map(() => '<button type="button"><i></i></button>').join('');
+      tripDots = [...dotBox.children];
+      tripDots.forEach((d, i) => d.addEventListener('click', () => goCard(i)));
+      pos = firstPos();
+      stopRun();
+      if (track.clientWidth) track.scrollLeft = pos * track.clientWidth;
+    }
+    markCards();
+  }
+  // 기준 여행 카드에는 원래 버튼(여행 설정 등), 나머지 카드에는 「この旅を見る」
+  function markCards() {
+    const hk = homeKey();
+    tcards.forEach((c) => {
+      const home = c.dataset.card === hk;
+      c.querySelector('.viewrow')?.toggleAttribute('hidden', home);
+      c.classList.toggle('is-home', home);                     // 여행 설정 연필은 기준 여행 카드에만 보임
+    });
+    drawPager();
+  }
+  function drawPager() {                                        // 점: 이름(화면낭독기용)과 지금 위치
+    if (!tcards.length) return;
+    pager.hidden = tcards.length < 2;
+    tripDots.forEach((d, n) => {
+      d.setAttribute('aria-label', showLabel(tcards[n]));
+      if (n === pos) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
     });
   }
-  prevBtn.addEventListener('click', () => goTrip(cur - 1));
-  nextBtn.addEventListener('click', () => goTrip(cur + 1));
-  function selectTrip(i) {                                      // 아래 내용을 고른 여행으로 교체
-    if (i === cur) return;
-    cur = i;
+  function setPos(i) {                                          // 보고 있는 카드만 바꿈 (아래 내용은 그대로)
+    if (i === pos) return;
+    pos = i;
+    drawPager();
+    document.getElementById('trip-status').textContent = `${cardName(tcards[i])} ${i + 1}/${tcards.length}`;
+  }
+  function selectTrip(i, past = null) {                         // 홈 아래 내용의 기준 여행을 바꿈
+    if (i === cur && past === pastSel) return;
+    cur = i; pastSel = past;
     const trip = TRIPS[i];
     applyTexts();
     renderHome();
     rail.querySelector('.badge').hidden = !trip.badge;
     recImgs.forEach((img, n) => { img.src = trip.imgs[n]; });
     rail.scrollLeft = 0;                                        // 추천은 첫 카드부터
-    tripDots.forEach((d, n) => { if (n === i) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
-    document.getElementById('trip-status').textContent = `${t('prep')} ${i + 1}/${TRIPS.length}`;
+  }
+  function viewCard(key) {                                      // 「この旅を見る」를 눌렀을 때
+    if (key[0] === 't') selectTrip(+key[1]); else selectTrip(cur, key);
+    const c = tcards.find((x) => x.dataset.card === key);
+    c?.querySelector('.when .edit, .meta-row:not(.viewrow) button')?.focus({ preventScroll: true });   // 눌렀던 버튼이 사라져도 키보드 위치를 같은 카드에 둠
+    showToast(lang === 'ja' ? `${CARD_NAME[key].ja}の旅を表示しています` : `${CARD_NAME[key].ko} 여행을 보고 있어요`);
+  }
+  track.addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) viewCard(b.dataset.view); });
+  // 처음 상태: 서울 기준, 서울 카드 (시점을 바꾸거나 로고를 눌렀을 때)
+  function resetTrips() {
+    selectTrip(0);
+    layoutCards();
+    goCard(firstPos(), true);
   }
   // 스프링: 용수철처럼 지금 위치와 속도에서 이어서 움직임. zeta(감쇠) 1 = 튕김 없음, response = 빠르기(초)
   function spring({ x, to, v = 0, zeta = 1, response = .35, step, done }) {
@@ -624,28 +686,28 @@
   // 최근 0.1초의 움직임으로 손을 뗄 때 속도(px/초)를 계산
   const speed = (pts, now) => { const p = pts.filter((q) => now - q.t < 100); return p.length < 2 ? 0 : (p[p.length - 1].p - p[0].p) / Math.max(8, p[p.length - 1].t - p[0].t) * 1000; };
 
-  function goTrip(i) {
+  function goCard(i, instant = false) {                         // 카드로 이동 (아래 내용은 그대로)
     stopRun();
-    i = Math.max(0, Math.min(TRIPS.length - 1, i));
+    i = Math.max(0, Math.min(tcards.length - 1, i));
     target = i;
-    selectTrip(i);
-    track.scrollTo({ left: i * track.clientWidth, behavior: calm.matches ? 'auto' : 'smooth' });
+    setPos(i);
+    track.scrollTo({ left: i * track.clientWidth, behavior: instant || calm.matches ? 'auto' : 'smooth' });
+    if (instant) target = null;
   }
   track.addEventListener('scroll', () => {
     if (drag || run || !track.clientWidth) return;                     // 다른 화면을 보는 중이거나, 마우스로 끄는 중에는 놓을 때 결정
     const i = Math.round(track.scrollLeft / track.clientWidth);
-    if (target !== null) { if (i === target) target = null; return; }  // 지나가는 여행은 건너뜀
-    selectTrip(i);
+    if (target !== null) { if (i === target) target = null; return; }  // 지나가는 카드는 건너뜀
+    if (tcards[i]) setPos(i);
   }, { passive: true });
   ['touchstart', 'wheel'].forEach((ev) => track.addEventListener(ev, () => { stopRun(); target = null; }, { passive: true }));
-  tripDots.forEach((d, i) => d.addEventListener('click', () => goTrip(i)));
   track.addEventListener('keydown', (e) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (step) { e.preventDefault(); goTrip(cur + step); }
+    if (step) { e.preventDefault(); goCard(pos + step); }
   });
   // 마우스 끌기 (손가락 밀기는 브라우저 기본 스크롤이 처리)
   let drag = null, dragged = false, run = null;                  // run = 놓은 뒤 움직이는 스프링
-  const maxX = () => track.clientWidth * (TRIPS.length - 1);
+  const maxX = () => track.clientWidth * (tcards.length - 1);
   function setX(x) {                                             // 양끝을 넘은 만큼은 줄 전체를 밀어서 보여 줌
     const c = Math.max(0, Math.min(maxX(), x));
     track.scrollLeft = c;
@@ -659,7 +721,7 @@
   track.addEventListener('dragstart', (e) => e.preventDefault());
   track.addEventListener('pointerdown', (e) => {
     dragged = false;
-    if (!many || e.pointerType !== 'mouse' || e.button !== 0) return;
+    if (tcards.length < 2 || e.pointerType !== 'mouse' || e.button !== 0) return;
     drag = { x: e.clientX, left: run ? run.x : track.scrollLeft, moving: !!run, pts: [] };
     if (run) { run.stop(); run = null; }                         // 움직이던 그 자리에서 잡음
   });
@@ -684,10 +746,10 @@
     if (!dragged && !d.moving) return;
     const v = e.type === 'pointerup' && dragged ? -speed(d.pts, e.timeStamp) : 0;
     // 50px 넘게 끌었거나, 속도로 계산한 멈출 곳이 다음 여행에 더 가까우면 넘김. 되돌려 튕기면 제자리
-    const rel = x - cur * w, end = rel + project(v), near = d.moving ? w / 2 : 50;
-    const i = Math.max(0, Math.min(TRIPS.length - 1, cur + (e.type === 'pointerup' && (Math.abs(rel) > near || Math.abs(end) > w / 2) && end * rel > 0 ? Math.sign(end) : 0)));
+    const rel = x - pos * w, end = rel + project(v), near = d.moving ? w / 2 : 50;
+    const i = Math.max(0, Math.min(tcards.length - 1, pos + (e.type === 'pointerup' && (Math.abs(rel) > near || Math.abs(end) > w / 2) && end * rel > 0 ? Math.sign(end) : 0)));
     target = null;
-    selectTrip(i);
+    setPos(i);
     const finish = () => { run = null; setX(i * w); track.style.scrollSnapType = ''; };
     if (calm.matches) { finish(); return; }
     run = spring({ x, to: i * w, v, zeta: Math.abs(v) > 250 ? .85 : 1, response: .38, step: setX, done: finish });
@@ -696,8 +758,8 @@
   window.addEventListener('pointercancel', endDrag);
   // 끌고 나서 손을 뗀 자리의 링크가 눌리지 않게
   track.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
-  window.addEventListener('resize', () => { stopRun(); track.scrollLeft = cur * track.clientWidth; });
+  window.addEventListener('resize', () => { stopRun(); track.scrollLeft = pos * track.clientWidth; });
 </script>
-<script src="demo.js?v=16"></script>
+<script src="demo.js?v=25"></script>
 </body>
 </html>
