@@ -241,11 +241,11 @@ const IDEAS = [
   [{ ja: '釜山 2泊3日', ko: '부산 2박 3일' }, { ja: '海と市場の旅', ko: '바다와 시장 여행' }, 'assets/recommendations/busan-gamcheon.png'],
   [{ ja: '春のソウル 桜めぐり', ko: '봄 서울 벚꽃 여행' }, { ja: '4月のおすすめ', ko: '4월 추천' }, 'assets/hero-seoul-paper.png'],
 ];
-const afterBlocks = (k) => `${tripSum(k)}<section class="sec" aria-labelledby="h-idea"><div class="sh"><h2 class="display" id="h-idea">${L('次の旅のアイデア', '다음 여행 아이디어')}</h2><button class="link" data-go="m1">${L('すべて見る', '전체 보기')}${ic('next', 2)}</button></div>
+const afterBlocks = (k) => `${k === 'new' ? '' : tripSum(k)}<section class="sec" aria-labelledby="h-idea"><div class="sh"><h2 class="display" id="h-idea">${L('次の旅のアイデア', '다음 여행 아이디어')}</h2><button class="link" data-go="m1">${L('すべて見る', '전체 보기')}${ic('next', 2)}</button></div>
     <div class="cards">${IDEAS.map(([a, b, img]) => `<button class="rcard" data-x><span class="rph"><img src="${img}" alt=""></span><span class="tt"><b>${P(a)}</b><small>${P(b)}</small></span></button>`).join('')}</div>
-    <button class="btn wide newtrip" data-x>${L('新しい旅をつくる', '새 여행 만들기')}</button></section>`;
+    ${k === 'new' ? '' : `<button class="btn wide newtrip" data-x>${L('新しい旅をつくる', '새 여행 만들기')}</button>`}</section>`;
 function homeBlocks() {
-  if (pastSel) return afterBlocks(pastSel);        // 지난 여행 카드에서 「この旅を見る」를 누른 경우
+  if (pastSel) return afterBlocks(pastSel);        // 지난 여행·새 여행 카드를 보는 중 (새 여행은 아이디어만)
   if (cur > 0 || before()) return checklist();
   if (ended()) return afterBlocks('t0');
   if (S.stage.startsWith('arr')) {
@@ -352,6 +352,7 @@ function rowMotion(o) {
     rowRuns.set(k, r);
   });
 }
+let drawnFor = '';                                 // 지금 아래에 그려진 여행. 다른 여행으로 바뀔 때는 접기 모션을 쓰지 않음
 function drawHome() {
   const pre = before(), seoul = cur === 0 && !pastSel;
   const oldSec = $('#home-blocks .prep'), wasFolded = !!oldSec?.querySelector(':scope > .prog.folded:not(.morph-ghost)');
@@ -359,7 +360,8 @@ function drawHome() {
   $('#home-blocks').innerHTML = homeBlocks();
   const nowFolded = !!$('#home-blocks .prep > .prog.folded');
   rowMotion(rows);
-  if (snap && $('#home-blocks .prep') && wasFolded !== nowFolded) foldMotion(snap);
+  const same = drawnFor === homeKey(); drawnFor = homeKey();
+  if (same && snap && $('#home-blocks .prep') && wasFolded !== nowFolded) foldMotion(snap);
   else { foldRun?.stop(); foldRun = null; }
   $('#hero-seoul').classList.toggle('staged', !pre);
   $('#seoul-stage').hidden = pre;
