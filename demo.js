@@ -44,7 +44,7 @@ const ic = (n, w = 1.6) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="no
 // ---------- 2. 상태 (새로고침해도 같은 탭에서는 유지, '처음 상태로'로 되돌림) ----------
 const mineItem = (ja, ko, d = false) => ({ t: { ja, ko }, d });
 const newS = () => ({
-  stage: 'pre',                        // pre 여행 전 · eve 출발 전날 · arrB 도착 전(지연) · arrA 도착 후 · mid 여행 중 · ret 귀국일
+  stage: 'pre',                        // pre 여행 전 · eve 출발 전날 · arrB 도착 전(지연) · arrA 도착 후 · mid 여행 중 · ret 귀국일 · aft 귀국 후
   was: null,                           // 출발 전날로 바꾸기 전의 체크 상태
   fold: true,                          // 모두 완료한 목록을 한 줄로 접어 둘지
   trips: [
@@ -72,8 +72,9 @@ const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } cat
 // 저장하지 않는 화면 상태(검색어, 고른 탭 등)
 const V = { phase: 'pre', q: '', pick: false, sort: 0, sup: 0, agree: true, h6: 'addr', cat: 'fav', big: null, fav: ['f1', 'f2'], allergy: '새우', place: null, exp: 'other', busy: {} };
 const before = () => S.stage === 'pre' || S.stage === 'eve';                         // 아직 출발 전인지
-const phaseOf = () => (cur > 0 || before() ? 'pre' : S.stage === 'ret' ? 'ret' : 'arr');
-const stageDay = () => ({ pre: 0, eve: 0, arrB: 1, arrA: 1, mid: 2, ret: 3 })[S.stage];      // 여행 며칠째인지 (0 = 출발 전)
+const ended = () => S.stage === 'aft';                                              // 여행을 마치고 돌아온 뒤인지
+const phaseOf = () => (cur > 0 || before() ? 'pre' : S.stage === 'ret' || ended() ? 'ret' : 'arr');
+const stageDay = () => ({ pre: 0, eve: 0, arrB: 1, arrA: 1, mid: 2, ret: 3, aft: 4 })[S.stage];      // 여행 며칠째인지 (0 = 출발 전)
 const DAYS = [null, { ja: '12/5(土)', ko: '12/5(토)' }, { ja: '12/6(日)', ko: '12/6(일)' }, { ja: '12/7(月)', ko: '12/7(월)' }];
 
 // ---------- 3. 준비 목록 (홈과 체크리스트가 같은 자료를 씀) ----------
@@ -163,8 +164,9 @@ const seg = (list, on, act) => `<div class="seg" role="group">${list.map(([k, n]
 // ---------- 4. 홈: 시점별 상단 문구와 내용 ----------
 // 상단 서울 칸의 문구. 여행 전이면 원래 문구(undefined)를 그대로 씀
 function stageText(key) {
-  const d = [0, 2, 3, 4, 5][['pre', 'eve', 'arr', 'mid', 'ret'].indexOf(S.stage.slice(0, 3))];
+  const d = [0, 2, 3, 4, 5, 6][['pre', 'eve', 'arr', 'mid', 'ret', 'aft'].indexOf(S.stage.slice(0, 3))];
   if (!d) return undefined;
+  if (key === 'tripsAll' && ended()) return L('予定の旅行 2件', '예정된 여행 2개');
   if (key === 'tripsAll' && !before()) return L('旅行 3件', '여행 3개');
   if (key === 'trip2' || key === 'trip3') {        // 부산·제주의 남은 날짜도 함께 줄어듦
     const n = (key === 'trip2' ? 44 : 108) - d;
@@ -178,12 +180,13 @@ function stageText(key) {
     mid: { trip1: head(L('さくらさん、おはようございます', '사쿠라 님, 좋은 아침이에요'), L('2日目・<br>弘大と延南洞', '2일 차<br>홍대와 연남동')), meta1: L('12月6日(日)', '12월 6일(일)'),
       warn: L('<b>14時ごろから雨の予報です。</b><br>延南洞は屋内のカフェ中心がおすすめです。', '<b>14시쯤부터 비 예보가 있어요.</b><br>연남동은 실내 카페 위주를 추천해요.') },
     ret: { trip1: head(L('さくらさん、3日目です', '사쿠라 님, 3일 차예요'), L('今日は<br>帰国日です', '오늘은<br>귀국일이에요')), meta1: L('KE719・仁川空港 T2・18:30発', 'KE719 · 인천공항 T2 · 18:30 출발') },
+    aft: { trip1: head(L('おかえりなさい、さくらさん', '다녀오셨어요, 사쿠라 님'), L('ソウル旅の<br>思い出', '서울 여행의<br>추억')), meta1: L('<span class="nw">12月5日〜7日</span>・<span class="nw">3日間</span>・<span class="nw">2名</span>', '<span class="nw">12월 5일~7일</span> · <span class="nw">3일</span> · <span class="nw">2명</span>') },
   }[S.stage];
   return key === 'warn' && cur !== 0 ? undefined : T[key];
 }
 const stageChips = () => ({
   pre: [], eve: [], arrB: [L('遅延 +40分', '지연 +40분'), pickup() ? L('お迎えに連絡済み', '픽업 서포터에게 알림') : ''], arrA: [L('晴れ 3℃', '맑음 3℃'), '¥1 = ₩9.08'],
-  mid: [L('午後から雨 6℃', '오후부터 비 6℃'), L('帰国まであと1日', '귀국까지 1일')], ret: [L('明洞から14:20出発がおすすめ', '명동에서 14:20 출발 추천')],
+  mid: [L('午後から雨 6℃', '오후부터 비 6℃'), L('帰国まであと1日', '귀국까지 1일')], ret: [L('明洞から14:20出発がおすすめ', '명동에서 14:20 출발 추천')], aft: [],
 })[S.stage].filter(Boolean);
 
 const cardLine = (n, at) => `<section class="sec"><button class="row cardline" data-go="c1"><span class="ti">${ic('card')}</span><span class="tt"><small>${L('交通カード 残高', '교통카드 잔액')}・${at} ${L('確認', '확인')}</small><b>${both(n)}</b></span>${ic('next', 2)}</button></section>`;
@@ -201,8 +204,20 @@ function nextBlocks(k) {                           // 다음 일정 + 오늘의 
     <ol class="mini-route">${plan.map((p, i) => `<li class="${i < idx ? 'past' : i === idx ? 'now' : ''}"><time>${p[0]}</time><span>${P(p[1])}</span><em>${i < idx ? ic('check', 2.6) + `<span class="sr">${L('完了', '완료')}</span>` : i === idx ? L('次', '다음') : ''}</em></li>`).join('')}</ol>
     ${k === 'ret' ? `<button class="btn line wide" data-act="retprep">${L('帰国の準備をはじめる', '귀국 준비 시작')}</button>` : ''}</div></section>`;
 }
+const tripSum = () => `<section class="sec"><div class="box"><h2 class="display">${L('今回の旅', '이번 여행')}</h2>
+    <dl class="stats"><div><dd>${L('3日', '3일')}</dd><dt>${L('旅行日数', '여행 일수')}</dt></div><div><dd>${L('9か所', '9곳')}</dd><dt>${L('訪れた場所', '방문한 곳')}</dt></div><div><dd>${L('約', '약 ')}¥52,000</dd><dt>${L('合計支出', '총 지출')}</dt></div></dl>${ended() ? `<p class="sub sharehint">${L('ルートを公開すると、次に行く人の参考になります', '루트를 공개하면 다음에 가는 사람에게 도움이 돼요')}</p>` : ''}
+    <div class="two"><button class="btn line" data-x>${L('ルートを公開する', '루트 공개하기')}</button><button class="btn" data-act="sheet:line">${L('LINEで送る', 'LINE으로 보내기')}</button></div></div></section>`;
+// 귀국 후: 이번 여행 요약 → 다음 여행 아이디어 → 새 여행 만들기
+const IDEAS = [
+  [{ ja: '釜山 2泊3日', ko: '부산 2박 3일' }, { ja: '海と市場の旅', ko: '바다와 시장 여행' }, 'assets/recommendations/busan-gamcheon.png'],
+  [{ ja: '春のソウル 桜めぐり', ko: '봄 서울 벚꽃 여행' }, { ja: '4月のおすすめ', ko: '4월 추천' }, 'assets/hero-seoul-paper.png'],
+];
+const afterBlocks = () => `${tripSum()}<section class="sec" aria-labelledby="h-idea"><div class="sh"><h2 class="display" id="h-idea">${L('次の旅のアイデア', '다음 여행 아이디어')}</h2><button class="link" data-go="m1">${L('すべて見る', '전체 보기')}${ic('next', 2)}</button></div>
+    <div class="cards">${IDEAS.map(([a, b, img]) => `<button class="rcard" data-x><span class="rph"><img src="${img}" alt=""></span><span class="tt"><b>${P(a)}</b><small>${P(b)}</small></span></button>`).join('')}</div>
+    <button class="btn wide newtrip" data-x>${L('新しい旅をつくる', '새 여행 만들기')}</button></section>`;
 function homeBlocks() {
   if (cur > 0 || before()) return checklist();
+  if (ended()) return afterBlocks();
   if (S.stage.startsWith('arr')) {
     return (S.cardGot ? cardLine(30000, '15:20') : '')
       + (S.stage === 'arrB' ? `<section class="sec"><div class="warn" role="note">${ic('clock')}<p><b>${L('到着が40分遅れています。', '도착이 40분 늦어지고 있어요.')}</b>${pickup() ? `<br>${L('お迎えの時間を自動で変更しました。', '픽업 시간을 자동으로 바꿨어요.')}` : ''}</p></div></section>` : '')
@@ -216,9 +231,7 @@ function homeBlocks() {
       <div class="links in"><button class="link" data-act="sheet:exp">＋ ${L('支出を記録', '지출 기록')}</button><button class="link" data-go="r5:2">${L('予算の詳細', '예산 상세')}${ic('next', 2)}</button></div></div></section>`;
   }
   if (!S.retPrep) return cardLine(14350, '9:40') + nextBlocks('ret');
-  return cardLine(14350, '9:40') + checklist() + `<section class="sec"><div class="box"><h2 class="display">${L('今回の旅', '이번 여행')}</h2>
-    <dl class="stats"><div><dd>${L('3日', '3일')}</dd><dt>${L('旅行日数', '여행 일수')}</dt></div><div><dd>${L('9か所', '9곳')}</dd><dt>${L('訪れた場所', '방문한 곳')}</dt></div><div><dd>${L('約', '약 ')}¥52,000</dd><dt>${L('合計支出', '총 지출')}</dt></div></dl>
-    <div class="two"><button class="btn line" data-x>${L('ルートを公開する', '루트 공개하기')}</button><button class="btn" data-act="sheet:line">${L('LINEで送る', 'LINE으로 보내기')}</button></div></div></section>`;
+  return cardLine(14350, '9:40') + checklist() + tripSum();
 }
 // 다시 그리기 전의 막대 길이와 체크 상태를 기억했다가, 그린 뒤 바뀐 것만 움직임
 const BARS = '#home-blocks .fill, #home-blocks .meter i';
@@ -249,7 +262,7 @@ function drawHome() {
   $('#hero-seoul').classList.toggle('staged', !pre);
   $('#seoul-pre').hidden = !pre;
   $('#seoul-stage').hidden = pre;
-  $('#seoul-stage').innerHTML = stageChips().map((x) => `<span class="chip">${x}</span>`).join('');
+  $('#seoul-stage').innerHTML = ended() ? `<button class="pillb memo" data-go="r2:1">${L('3日間のルートを見る', '3일간의 루트 보기')}${ic('next', 2)}</button>` : stageChips().map((x) => `<span class="chip">${x}</span>`).join('');
   $('#weather-warn').hidden = !(seoul && (pre || S.stage === 'mid'));
   $('#rec-sec').hidden = seoul && !pre;
 }
@@ -284,7 +297,7 @@ const m2 = () => page(L('ルート詳細', '루트 상세'), `
     <ol class="tl">${SEONGSU.map((x) => `<li><time>${x[0]}</time><div class="stop"><b>${P(x[1])}</b>${x[2] ? `<small>${P(x[4])}・${L('実際の支出', '실제')} <em>${yen(x[2])}</em></small>` : ''}</div></li>${x[3] ? `<li class="leg"><span>${P(x[3])}</span></li>` : ''}`).join('')}</ol>
     <div class="box">${kv(L('交通・そのほか', '교통·기타'), yen(13500))}<div class="kv tot"><span>${L('実際の支出 合計', '실제 지출 합계')}</span><b class="big">${both(65000)}</b></div></div>
     <button class="link dim" data-x>${L('このルートを報告する', '이 루트 신고')}</button>`,
-  { foot: `<button class="btn wide" data-act="sheet:copy">${L('自分のルートにコピー', '내 루트로 복사')}</button>` });
+  { foot: `<button class="btn wide" ${ended() ? 'data-x' : 'data-act="sheet:copy"'}>${L('自分のルートにコピー', '내 루트로 복사')}</button>` });
 
 // 하루 루트 자료: [시각, 장소, 설명, 다음 이동, 한국어로 보여줄 이름, 경고]
 function dayRoute(d) {
@@ -309,16 +322,16 @@ function mapSvg(n) {                               // 모양만 있는 지도 �
   return `<svg class="map" viewBox="0 0 400 140" role="img" aria-label="${L('ルートの略図', '루트 약도')}" preserveAspectRatio="xMidYMid slice"><rect width="400" height="140" fill="#E4F5EE"/><path d="M0 122C90 96 150 138 240 116s110-18 160-6v30H0Z" fill="#CBE6F2"/><path d="M0 34h400M0 78h400M70 0v140M170 0v140M256 0v140M346 0v140" stroke="#fff" stroke-width="5"/><polyline points="${pts.join(' ')}" fill="none" stroke="#00875A" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/>${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="12" fill="#0B4D3B" stroke="#fff" stroke-width="3"/><text x="${p[0]}" y="${p[1] + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${i + 1}</text>`).join('')}</svg>`;
 }
 function r2() {
-  const d = S.day, list = dayRoute(d), b = S.booking;
-  const rows = list.map((x) => `<li><time>${x[0]}</time><div class="stop"><b>${P(x[1])}</b>${x[2] && P(x[2]) ? `<small>${P(x[2])}</small>` : ''}${x[4] ? `<button class="link" data-act="showko:${x[4]}">${L('韓国語で見せる', '한국어로 보여주기')}</button>` : ''}</div></li>
-    ${x[5] ? `<li class="note"><div><b>${L('12:30 ランチの時間が空いています', '12:30 점심 시간이 비어 있어요')}</b><small>${L('近くのおすすめ：弘大カルグクス・1人 約¥990', '근처 맛집 추천: 홍대 칼국수 · 1인 약 ¥990')}</small></div></li>` : ''}
+  const d = S.day, list = dayRoute(d), b = S.booking, view = ended();       // view: 끝난 여행은 보기만 (편집·예약·예상 비용 없음)
+  const rows = list.map((x) => `<li><time>${x[0]}</time><div class="stop"><b>${P(x[1])}</b>${x[2] && P(x[2]) ? `<small>${P(x[2])}</small>` : ''}${x[4] && !view ? `<button class="link" data-act="showko:${x[4]}">${L('韓国語で見せる', '한국어로 보여주기')}</button>` : ''}</div></li>
+    ${x[5] && !view ? `<li class="note"><div><b>${L('12:30 ランチの時間が空いています', '12:30 점심 시간이 비어 있어요')}</b><small>${L('近くのおすすめ：弘大カルグクス・1人 約¥990', '근처 맛집 추천: 홍대 칼국수 · 1인 약 ¥990')}</small></div></li>` : ''}
     ${x[3] ? `<li class="leg"><span>${P(x[3])}</span></li>` : ''}`).join('');
   return page(`Day ${d}・${P(DAYS[d])}`, `${dayTabs()}${mapSvg(list.length)}
-    <div class="links in">${d === 2 ? `<span class="rainy">${ic('rain')}${L('14時から雨・屋内がおすすめ', '14시부터 비 · 실내 추천')}</span>` : '<span></span>'}<button class="link" data-act="opt">${L('順番を最適化', '순서 최적화')}</button></div>
+    ${view ? '' : `<div class="links in">${d === 2 ? `<span class="rainy">${ic('rain')}${L('14時から雨・屋内がおすすめ', '14시부터 비 · 실내 추천')}</span>` : '<span></span>'}<button class="link" data-act="opt">${L('順番を最適化', '순서 최적화')}</button></div>`}
     ${S.copied === d ? `<p class="ok">${L('みさきさんのルートをコピーしました', 'みさき 님의 루트를 복사했어요')}</p>` : ''}
     ${b && b.day === d ? `<button class="row sup" data-go="s5"><span class="ti">${ic('user')}</span><span class="tt"><b>${bookTime().s}–${bookTime().e} ${P(SUPS[b.sup].name)}</b><small>${P(TASKS[b.task])}</small></span>${ic('next', 2)}</button>` : ''}
-    <ol class="tl edit">${rows}</ol><button class="btn line wide" data-x>＋ ${L('場所を追加', '장소 추가')}</button>`,
-  { right: `<button class="link" data-act="rsave">${L('保存', '저장')}</button>`,
+    <ol class="tl${view ? '' : ' edit'}">${rows}</ol>${view ? '' : `<button class="btn line wide" data-x>＋ ${L('場所を追加', '장소 추가')}</button>`}`,
+  view ? {} : { right: `<button class="link" data-act="rsave">${L('保存', '저장')}</button>`,
     foot: `<button class="kv plain" data-go="r5:${d}"><span>${L('1日の予想（1人）', '하루 예상 (1인)')}</span><b>${both(sum(dayCost(d)))}</b></button><div class="two"><button class="btn line" data-go="s1:${d === 1 ? 'pickup' : 'order'}">${L('サポーターを予約', '서포터 예약')}</button><button class="btn" data-go="r5:${d}">${L('予算を見る', '예산 보기')}</button></div>` });
 }
 function r5() {
@@ -440,14 +453,15 @@ function s7() {
 
 // ---------- 7. 카드 · 한국어 카드 ----------
 function c1() {
-  const using = S.cardGot || S.stage === 'mid' || S.stage === 'ret', back = S.stage === 'ret' && S.trips[0].app.back;
-  const bal = S.stage === 'ret' ? 14350 : S.stage === 'mid' ? 17650 : 30000, at = S.stage === 'ret' ? '12/7 9:40' : S.stage === 'mid' ? '12/6 9:12' : '12/5 15:20';
+  const last = S.stage === 'ret' || ended();
+  const using = S.cardGot || S.stage === 'mid' || last, back = last && S.trips[0].app.back;
+  const bal = last ? 14350 : S.stage === 'mid' ? 17650 : 30000, at = last ? '12/7 9:40' : S.stage === 'mid' ? '12/6 9:12' : '12/5 15:20';
   const st = back ? 3 : using ? 2 : 1, names = [L('予約', '예약'), L('受取待ち', '수령 대기'), L('使用中', '사용 중'), L('精算', '정산')];
   return page(L('交通カード', '교통카드'), `
     <div class="tcard"><span class="display">TOMOTABI CARD</span><em>${back ? L('返却済み', '반납 완료') : names[st]}</em><small>${using ? L('最終確認の残高', '마지막 확인 잔액') : L('受け取り後に残高を表示', '수령 후 잔액 표시')}</small><b class="display">${using ? yen(bal) : '—'}</b><span class="no">**** 4821</span></div>
     ${using ? `<p class="sub">${won(bal)}・${at} ${L('最終確認・実際と異なる場合があります', '마지막 확인 · 실시간과 다를 수 있어요')}</p>` : ''}
     <ol class="steps four">${names.map((n, i) => `<li class="${i < st ? 'past' : i === st ? 'now' : ''}" ${i === st ? 'aria-current="step"' : ''}><i>${i < st ? ic('check', 3) : i + 1}</i>${n}</li>`).join('')}</ol>
-    ${S.stage === 'ret' ? `<div class="box">${kv(L('精算予定額', '정산 예정 금액'), both(14350))}<p class="sub">${L('使った分だけ請求されます。仮売上は自動で解除されます。', '쓴 만큼만 청구돼요. 가승인은 자동으로 해제돼요.')}</p></div>` : ''}
+    ${last ? `<div class="box">${kv(L('精算予定額', '정산 예정 금액'), both(14350))}<p class="sub">${L('使った分だけ請求されます。仮売上は自動で解除されます。', '쓴 만큼만 청구돼요. 가승인은 자동으로 해제돼요.')}</p></div>` : ''}
     <div class="cards tight">${using ? '' : `<button class="row" data-go="c3"><span class="tt"><b>${L('受け取り案内', '수령 안내')}</b><small>${L('予約コードと窓口', '예약 코드와 창구')}</small></span>${ic('next', 2)}</button>`}
       ${[[L('利用履歴', '이용 내역'), L('最近4件', '최근 4건')], [L('帰国時の精算', '귀국 정산'), L('返却場所・請求予定額', '반납 장소 · 청구 예정 금액')], [L('カードを予約', '카드 예약'), L('同行者のカードを追加', '일행 카드 추가 예약')], [L('紛失・未返却の届け出', '분실·미반납 신고'), '']].map(([a, b]) => `<button class="row" data-x><span class="tt"><b>${a}</b>${b ? `<small>${b}</small>` : ''}</span>${ic('next', 2)}</button>`).join('')}</div>`, { tab: 1 });
 }
@@ -520,7 +534,7 @@ const SHEETS = {
   ext: () => [L('30分延長', '30분 연장'), `<div class="box">${kv(L('追加料金', '추가 요금'), `${won(S.rates[SUPS[S.booking.sup].lv][0] / 2)}${L('（', ' (')}${yen(S.rates[SUPS[S.booking.sup].lv][0] / 2)}${L('）', ')')}`)}${kv(L('終了予定', '종료 예정'), hm(S.booking.start + S.booking.min + 30))}</div><button class="btn wide" data-act="ext">${L('延長する', '연장하기')}</button>`],
   sos: () => [L('SOS 緊急サポート', 'SOS 긴급 도움'), `<p>${L('危険なときは、まず112（警察）に電話してください。', '위험할 때는 먼저 112(경찰)에 전화하세요.')}</p><div class="box">${kv(L('警察', '경찰'), '112')}${kv(L('救急・消防', '구급·소방'), '119')}${kv(L('観光案内（日本語）', '관광 안내 (일본어)'), '1330')}</div><button class="btn sosb wide" data-act="sos">${L('運営の緊急窓口に知らせる（見本）', '운영팀 긴급 창구에 알리기 (예시)')}</button>`],
   wide: () => [L('相手に見せてください', '상대에게 보여주세요'), `<p class="giant" lang="ko">${bigText().ko.replace('\n', '<br>')}</p>`],
-  demo: () => ['시연 메뉴', `<p class="lab">시점 바꾸기</p><div class="cards tight">${[['pre', '여행 전', '12/2'], ['eve', '출발 전날 (준비 완료)', '12/4'], ['arrB', '도착일 · 도착 전 (40분 지연)', '12/5'], ['arrA', '도착일 · 도착 후', '12/5'], ['mid', '여행 중', '12/6'], ['ret', '귀국일', '12/7']].map(([k, n, d]) => `<button class="row" data-act="stage:${k}" aria-pressed="${S.stage === k}"><span class="tt"><b>${n}</b></span><small>${d}</small></button>`).join('')}</div>
+  demo: () => ['시연 메뉴', `<p class="lab">시점 바꾸기</p><div class="cards tight">${[['pre', '여행 전', '12/2'], ['eve', '출발 전날 (준비 완료)', '12/4'], ['arrB', '도착일 · 도착 전 (40분 지연)', '12/5'], ['arrA', '도착일 · 도착 후', '12/5'], ['mid', '여행 중', '12/6'], ['ret', '귀국일', '12/7'], ['aft', '귀국 후', '12/8']].map(([k, n, d]) => `<button class="row" data-act="stage:${k}" aria-pressed="${S.stage === k}"><span class="tt"><b>${n}</b></span><small>${d}</small></button>`).join('')}</div>
     <p class="lab">다른 화면</p><div class="two"><button class="btn line" data-go="s9">서포터용</button><button class="btn line" data-go="a1">운영자</button></div><div class="two"><button class="btn line" data-act="lang">日本語 / 한국어</button><button class="btn line" data-act="reset">처음 상태로</button></div>`],
 };
 function drawSheet() {
@@ -693,12 +707,13 @@ const ACT = {
       else S.booking.st = 1;
       S.cardGot = false; S.trips[0].app.imm = k === 'arrA'; S.trips[0].app.move = false;
     }
-    if (k === 'mid' || k === 'ret') { S.cardGot = true; if (S.booking && S.booking.day < stageDay()) S.booking.st = 4; }
+    if (k === 'mid' || k === 'ret' || k === 'aft') { S.cardGot = true; if (S.booking && S.booking.day < stageDay()) S.booking.st = 4; }
     if (k === 'mid' && S.copied === 2) S.copied = null;                                        // 여행 중은 설계서 예시(홍대·연남동) 일정
     if (k === 'ret') { ['air', 'calc', 'back'].forEach((x) => { S.trips[0].app[x] = false; }); if (S.copied === 3) S.copied = null; }
+    if (k === 'aft') { ['air', 'calc', 'back'].forEach((x) => { S.trips[0].app[x] = true; }); S.copied = null; }
     if (before()) checkAll(k === 'eve');
     if (before()) { S.cardGot = false; if (S.booking && S.booking.st > 1) S.booking.st = 1; }
-    S.day = Math.max(1, stageDay()) ; closeSheet(); goHomeTop();
+    S.day = ended() ? 1 : Math.max(1, stageDay()); closeSheet(); goHomeTop();
   },
   lang() { applyLang(lang === 'ja' ? 'ko' : 'ja'); },
   reset() { V.undo = null; S = newS(); Object.assign(V, { q: '', pick: false, sort: 0, agree: true, h6: 'addr', cat: 'fav', big: null, place: null, fav: ['f1', 'f2'], busy: {} }); closeSheet(); goHomeTop(); showToast(L('最初の状態に戻しました', '처음 상태로 되돌렸어요')); },

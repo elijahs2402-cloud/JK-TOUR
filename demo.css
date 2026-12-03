@@ -238,3 +238,7 @@ button,a,summary{touch-action:manipulation}
 /* 빈 시간 안내도 단어 중간에서 끊기지 않게 */
 .note :is(b,small){word-break:auto-phrase;text-wrap:pretty}
 :lang(ko) .note :is(b,small){word-break:keep-all}
+
+/* 귀국 후 홈: 배너 버튼과 아래 여백 */
+.pillb.memo{display:inline-flex;align-items:center;gap:4px;color:var(--green-ink)}.memo svg{width:16px;height:16px}
+.sharehint{margin-bottom:10px}.newtrip{margin-top:12px}
