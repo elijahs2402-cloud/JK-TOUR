@@ -37,9 +37,14 @@ const ICONS = {
   shield: '<path d="M12 3 4 6v6c0 5 3.500 8 8 9 4.500-1 8-4 8-9V6Z"/><path d="m9 12 2 2 4-4"/>',
   user: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>', sound: '<path d="M4 9v6h4l5 4V5L8 9ZM16.500 8.500a5 5 0 0 1 0 7"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  phone: '<path d="M13.8 16.600a1 1 0 0 0 1.200-.3l.4-.5a2 2 0 0 1 1.600-.8h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.600l-.5.4a1 1 0 0 0-.3 1.200 14 14 0 0 0 6.400 6.400"/>',
+  down: '<path d="m6 9 6 6 6-6"/>', star: '<path d="m12 2.800 2.850 5.780 6.370.93-4.610 4.490 1.090 6.350L12 17.350l-5.700 3 1.090-6.350L2.780 9.510l6.370-.93Z"/>',
   eye: '<path d="M3 3l18 18M10 6.200A9 9 0 0 1 21 12a13 13 0 0 1-2.500 3.300M6.500 7.500A13 13 0 0 0 3 12a9 9 0 0 0 12 5"/>',
 };
 const ic = (n, w = 1.6) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+
+const star = (on = true) => `<span class="gi${on ? ' solid' : ''}">${ic('star')}</span>`;   // 글자 크기에 맞춘 별(채움/선)
+const gi = (n) => `<span class="gi">${ic(n, 2)}</span>`;                                   // 글자 사이에 넣는 작은 아이콘
 
 // ---------- 2. 상태 (새로고침해도 같은 탭에서는 유지, '처음 상태로'로 되돌림) ----------
 const mineItem = (ja, ko, d = false) => ({ t: { ja, ko }, d });
@@ -70,7 +75,7 @@ let S = newS();
 try { const saved = JSON.parse(sessionStorage.getItem(KEY)); if (saved) S = Object.assign(newS(), saved); } catch (e) { /* 저장 불가 환경은 무시 */ }
 const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 무시 */ } };
 // 저장하지 않는 화면 상태(검색어, 고른 탭 등)
-const V = { phase: 'pre', q: '', pick: false, sort: 0, sup: 0, agree: true, h6: 'addr', cat: 'fav', big: null, fav: ['f1', 'f2'], allergy: '새우', place: null, exp: 'other', busy: {} };
+const V = { phase: 'pre', q: '', pick: false, sort: 0, sup: 0, agree: false, h6: 'addr', cat: 'fav', big: null, fav: ['f1', 'f2'], allergy: '새우', place: null, exp: 'other', busy: {} };
 const before = () => S.stage === 'pre' || S.stage === 'eve';                         // 아직 출발 전인지
 const ended = () => S.stage === 'aft';                                              // 여행을 마치고 돌아온 뒤인지
 const phaseOf = () => (cur > 0 || before() ? 'pre' : S.stage === 'ret' || ended() ? 'ret' : 'arr');
@@ -88,29 +93,29 @@ function appItems(i, phase) {
   const a = S.trips[i].app, seoul = i === 0, out = [];
   const add = (id, icon, title, sub, o) => out.push({ id, icon, title, sub, done: !!a[id], ...o });
   if (phase === 'pre') {
-    if (seoul) add('card', 'card', L('交通カード 予約済み', '교통카드 예약 완료'), L('空港で受け取り、使った分だけ精算', '공항에서 받고, 쓴 만큼만 정산'), { go: 'c1', auto: 1, label: L('予約済み', '예약 완료') });
+    if (seoul) add('card', 'card', L('交通カード 予約済み', '교통카드 예약 완료'), L('空港受け取り・後から精算', '공항 수령 · 나중에 정산'), { go: 'c1', auto: 1, label: L('予約済み', '예약 완료') });
     const sub = seoul ? L('仁川空港・明洞', '인천공항·명동') : a.route && i === 2 ? P(TRIPS[2].routeDone) : TRIPS[i][lang].t2s;
     add('route', 'pin', L('1日目のルートを作成', '1일 차 루트 만들기'), sub, { go: seoul ? 'r2:1' : '', act: 'fake', auto: 1, btn: L('作成する', '만들기'), label: L('作成済み', '작성 완료') });
     if (!seoul) add('flight', 'plane', L('航空便を入力', '항공편 입력'), L('到着時間 未定', '도착 시간 미정'), { act: 'app', btn: L('入力する', '입력하기'), label: L('入力済み', '입력 완료') });
     add('entry', 'doc', L('入国手続きを確認', '입국 절차 확인'), L('K-ETA・入国申告の最新情報', 'K-ETA·입국신고 최신 안내'), { act: 'app', btn: L('確認する', '확인하기'), label: L('確認済み', '확인 완료') });
     const b = seoul && pickup();
-    add('pickup', 'taxi', L('空港お迎えを予約', '공항 픽업 예약'), b ? `${bookTime().s}・${P(SUPS[b.sup].name)}` : seoul ? L('任意・到着 14:20 に合わせて手配', '선택 · 도착 14:20에 맞춰 준비') : L('任意・到着時間に合わせて手配', '선택 · 도착 시간에 맞춰 준비'),
-      { opt: 1, auto: 1, done: seoul ? !!b : !!a.pickup, go: seoul ? (b ? 's5' : 's1:pickup') : '', act: 'fake', btn: L('予約する', '예약하기'), label: b && b.st === 0 ? L('確定待ち', '확정 대기') : L('予約済み', '예약 완료') });
+    add('pickup', 'taxi', L('空港お迎えを予約', '공항 픽업 예약'), b ? `${L('任意', '선택')}・${bookTime().s} ${P(SUPS[b.sup].name)}` : seoul ? L('任意・到着 14:20 に合わせて', '선택 · 도착 14:20에 맞춰') : L('任意・到着時間に合わせて', '선택 · 도착 시간에 맞춰'),
+      { opt: 1, auto: 1, done: seoul ? !!b && b.st > 0 : !!a.pickup, wait: !!b && b.st === 0, go: seoul ? (b ? 's5' : 's1:pickup') : '', act: 'fake', btn: L('予約する', '예약하기'), label: b && b.st === 0 ? L('確定待ち', '확정 대기') : L('予約済み', '예약 완료') });
   } else if (phase === 'arr') {
-    add('imm', 'doc', L('入国審査・荷物の受け取り', '입국 심사·짐 찾기'), L('パスポートを準備', '여권 준비'), { act: 'app', btn: L('できた', '했어요'), label: L('完了', '완료') });
-    if (seoul) add('recv', 'card', L('交通カードを受け取る', '교통카드 수령'), L('T2 1階・予約コードを見せる', 'T2 1층 · 예약 코드 보여주기'), { done: S.cardGot, go: 'c3', auto: 1, btn: L('コードを見る', '코드 보기'), label: L('受け取り済み', '수령 완료') });
+    add('imm', 'doc', L('入国審査・荷物受取', '입국 심사·짐 찾기'), L('パスポートを準備', '여권 준비'), { act: 'app', btn: L('できた', '했어요'), label: L('完了', '완료') });
+    if (seoul) add('recv', 'card', L('交通カードを受け取る', '교통카드 수령'), L('T2 1階・予約コードを見せる', 'T2 1층 · 예약 코드 보여주기'), { done: S.cardGot, go: 'c3', auto: 1, btn: L('見せる', '보여주기'), label: L('受け取り済み', '수령 완료') });
     const b = seoul && pickup();
     if (b) {
       const late = S.stage === 'arrB' && b.day === 1;
-      add('meet', 'taxi', `${L('空港お迎え', '공항 픽업')} ${bookTime().s}${late ? L('（変更）', ' (변경)') : ''}`, `${P(SUPS[b.sup].name)}${L('さん・B出口前', ' 님 · B 출구 앞')}`,
+      add('meet', 'taxi', `${L('お迎え', '공항 픽업')} ${bookTime().s}${late ? L('（変更）', ' (변경)') : ''}`, `${P(SUPS[b.sup].name)}${L('さん・B出口前', ' 님 · B 출구 앞')}`,
         { done: b.st >= 3, go: 's5', auto: 1, soft: late, btn: late ? L('連絡済み', '연락됨') : L('予約を見る', '예약 보기'), label: b.st === 4 ? L('完了', '완료') : L('進行中', '진행 중') });
     }
-    add('move', 'train', seoul ? L('明洞へ移動', '명동으로 이동') : L('ホテルへ移動', '숙소로 이동'), seoul ? L('空港鉄道＋地下鉄 約75分・約¥520', '공항철도+지하철 약 75분 · 약 ¥520') : L('交通は未定', '교통편 미정'), { go: seoul ? 'r2:1' : '', act: 'app', btn: L('行き方', '가는 길'), label: L('完了', '완료') });
+    add('move', 'train', seoul ? L('明洞へ移動', '명동으로 이동') : L('ホテルへ移動', '숙소로 이동'), seoul ? L('空港鉄道など 約75分・約¥520', '공항철도 등 약 75분 · 약 ¥520') : L('交通は未定', '교통편 미정'), { go: seoul ? 'r2:1' : '', act: 'app', btn: L('行き方', '가는 길'), label: L('完了', '완료') });
   } else {
-    add('air', 'train', L('空港までのルート', '공항 가는 길'), seoul ? L('明洞から空港鉄道 約60分・約¥520', '명동에서 공항철도 약 60분 · 약 ¥520') : L('交通は未定', '교통편 미정'), { go: seoul ? 'r2:3' : '', act: 'app', btn: L('行き方', '가는 길'), label: L('確認済み', '확인 완료') });
+    add('air', 'train', L('空港までのルート', '공항 가는 길'), seoul ? L('空港鉄道 約60分・約¥520', '공항철도 약 60분 · 약 ¥520') : L('交通は未定', '교통편 미정'), { go: seoul ? 'r2:3' : '', act: 'app', btn: L('行き方', '가는 길'), label: L('確認済み', '확인 완료') });
     if (seoul) {
-      add('calc', 'calc', L('精算予定額を確認', '정산 예정 금액 확인'), `${both(14350)}${L('・仮売上は自動解除', ' · 가승인 자동 해제')}`, { act: 'app', go: 'c1', btn: L('確認する', '확인하기'), label: L('確認済み', '확인 완료') });
-      add('back', 'card', L('交通カードを返却', '교통카드 반납'), L('T2 出国フロア 返却ボックス・24時間', 'T2 출국층 반납함 · 24시간'), { act: 'app', btn: L('返却した', '반납했어요'), label: L('返却済み', '반납 완료') });
+      add('calc', 'calc', L('精算予定額を確認', '정산 예정 금액 확인'), both(14350), { act: 'app', go: 'c1', btn: L('確認する', '확인하기'), label: L('確認済み', '확인 완료') });
+      add('back', 'card', L('交通カードを返却', '교통카드 반납'), L('T2出国フロア・24時間', 'T2 출국층 · 24시간'), { act: 'app', btn: L('返却した', '반납했어요'), label: L('返却済み', '반납 완료') });
     }
   }
   return out.map((x) => ({ ...x, hidden: S.trips[i].hide.includes(x.id) }));
@@ -128,23 +133,25 @@ function checklist() {
     const msg = { pre: L('準備完了！', '준비 완료!'), arr: L('ステップ完了！', '단계 완료!'), ret: L('チェック完了！', '체크 완료!') }[ph];
     return `<section class="sec"><button class="prog folded" data-act="fold" aria-expanded="false"><span class="display">${ic('check', 2.4)}${msg}</span><span>${cnt} ${ic('next', 2)}</span></button></section>`;
   }
-  const rows = appItems(cur, ph).filter((x) => !x.hidden).map((x) => {
+  const shown = appItems(cur, ph).filter((x) => !x.hidden), first = shown.find((x) => !x.done && !x.opt && !x.soft);   // 먼저 할 일 하나만 진한 버튼
+  const rows = shown.map((x) => {
     const busy = V.busy[cur + x.id];
     const link = x.go ? `data-go="${x.go}"` : '';
-    const right = x.done
+    const right = x.done || x.wait
       ? (x.go ? `<button class="state" ${link}>${x.label}${ic('next', 2)}</button>` : `<span class="state">${x.label}</span>`)
-      : `<button class="go${x.opt || x.soft || x.act === 'app' ? ' ghost' : ''}" ${x.go && !['calc', 'air'].includes(x.id) ? link : `data-act="${x.act}:${x.id}"`} ${busy ? 'disabled aria-busy="true"' : ''} aria-label="${x.title}: ${x.btn}">${x.btn}</button>`;
-    return `<li class="task${x.done ? ' done' : ''}"><span class="ti" aria-hidden="true">${ic(x.icon)}<span class="dot">${ic('check', 3)}</span></span><span class="tt"><b>${x.title}</b><small>${x.sub}</small></span>${right}</li>`;
-  }).join('');
+      : `<button class="go${x === first ? '' : ' ghost'}" ${x.go && !['calc', 'air'].includes(x.id) ? link : `data-act="${x.act}:${x.id}"`} ${busy ? 'disabled aria-busy="true"' : ''} aria-label="${x.title}: ${x.btn}">${x.btn}</button>`;
+    return `<li class="task${x.done ? ' done' : x.wait ? ' wait' : x.opt ? ' opt' : ''}"><span class="ti" aria-hidden="true">${ic(x.icon)}<span class="dot">${ic(x.wait ? 'clock' : 'check', 3)}</span></span><span class="tt"><b>${x.title}</b><small>${x.sub}</small></span>${right}</li>`;
+  });
+  const optRow = shown.length && shown[shown.length - 1].opt ? rows.pop() : '';          // 개수에 넣지 않는 선택 항목은 맨 아래로
   const m = S.trips[cur].mine[ph], mn = m.filter((x) => x.d).length;
-  const cut = ph === 'pre' ? 2 : 1;
-  const sum = m.length ? m.slice(0, cut).map((x) => esc(P(x.t))).join('・') + (m.length > cut ? L(` ほか${m.length - cut}件`, ` 외 ${m.length - cut}개`) : '') : L('持ち物やメモを追加できます', '챙길 것이나 메모를 추가할 수 있어요');
+  const cut = 1, left = c.all - c.n, ml = m.length - mn;          // 남은 개수를 앱 항목과 내 항목으로 나눠 보여 줌
+  const sum = m.length ? m.slice(0, cut).map((x) => esc(P(x.t))).join('・') + (m.length > cut ? L(` ほか${m.length - cut}件`, ` 외 ${m.length - cut}개`) : '') : L('持ち物やメモを追加できます', '챙길 것·메모를 추가하세요');
   return `<section class="sec" aria-labelledby="h-prep">
     <div class="prog"><h2 class="display" id="h-prep">${title}</h2>
-      <p>${done ? L('すべて完了しました', '모두 마쳤어요') : L(`あと${c.all - c.n}つで完了です`, `${c.all - c.n}가지만 더 하면 돼요`)}</p>
+      <p>${done ? L('すべて完了しました', '모두 마쳤어요') : (ml && left - ml ? L(`あと${left}つ（アプリの項目${left - ml}・自分の項目${ml}）`, `${left}가지 남음 (앱 항목 ${left - ml} · 내 항목 ${ml})`) : L(`あと${left}つで完了です`, `${left}가지만 더 하면 돼요`))}</p>
       <div class="bar"><div class="track" role="progressbar" aria-label="${title}" aria-valuemin="0" aria-valuemax="${c.all}" aria-valuenow="${c.n}"><div class="fill" style="--p:${c.all ? c.n / c.all : 0}"></div></div><span>${cnt}</span></div></div>
-    <ul class="tasks">${rows}
-      <li class="task${m.length && mn === m.length ? ' done' : ''}"><span class="ti" aria-hidden="true">${ic('list')}<span class="dot">${ic('check', 3)}</span></span><span class="tt"><b>${L('自分の項目', '내 항목')}</b><small>${sum}</small></span><button class="state" data-act="sheet:mine">${m.length ? `${mn}/${m.length}` : L('追加', '추가')}${ic('next', 2)}</button></li></ul>
+    <ul class="tasks">${rows.join('')}
+      <li class="task${m.length && mn === m.length ? ' done' : ''}"><span class="ti" aria-hidden="true">${ic('list')}<span class="dot">${ic('check', 3)}</span></span><span class="tt"><b>${L('自分の項目', '내 항목')}</b><small>${sum}</small></span><button class="state" data-act="sheet:mine">${m.length ? `${mn}/${m.length}` : L('追加', '추가')}${ic('next', 2)}</button></li>${optRow}</ul>
     <div class="links"><button class="link" data-x>${L('空港・交通ガイド', '공항·교통 가이드')}${ic('next', 2)}</button>${done ? `<button class="link" data-act="fold">${L('閉じる', '접기')}</button>` : ''}<button class="link" data-go="h7">${L('すべて見る', '전체 보기')}${ic('next', 2)}</button></div>
   </section>`;
 }
@@ -177,8 +184,8 @@ function stageText(key) {
     eve: { trip1: L('ソウル旅行<b class="eve">いよいよ<br><em>明日</em>！</b>', '서울 여행<b class="eve">드디어<br><em>내일</em>!</b>') },
     arrB: { trip1: head(L('さくらさん、まもなく到着です', '사쿠라 님, 곧 도착해요'), L('到着まで<br>あと2時間', '도착까지<br>2시간')), meta1: L('<span class="nw">KE2708・仁川空港 T2</span><br><span class="nw">15:00 到着予定</span>', '<span class="nw">KE2708 · 인천공항 T2</span><br><span class="nw">15:00 도착 예정</span>') },
     arrA: { trip1: head(L('さくらさん、ようこそ', '사쿠라 님, 환영해요'), L('ソウルへ<br>ようこそ！', '서울에 오신 걸<br>환영해요')), meta1: L('1日目・12月5日(土)・仁川空港 T2', '1일 차 · 12월 5일(토) · 인천공항 T2') },
-    mid: { trip1: head(L('さくらさん、おはようございます', '사쿠라 님, 좋은 아침이에요'), L('2日目・<br>弘大と延南洞', '2일 차<br>홍대와 연남동')), meta1: L('12月6日(日)', '12월 6일(일)'),
-      warn: L('<b>14時ごろから雨の予報です。</b><br>延南洞は屋内のカフェ中心がおすすめです。', '<b>14시쯤부터 비 예보가 있어요.</b><br>연남동은 실내 카페 위주를 추천해요.') },
+    mid: { trip1: head(L('さくらさん、おはようございます', '사쿠라 님, 좋은 아침이에요'), L('2日目<br>弘大と延南洞', '2일 차<br>홍대와 연남동')), meta1: L('12月6日(日)', '12월 6일(일)'),
+      warn: L('<b>14時ごろから雨の予報です。</b><br>延南洞は屋内カフェがおすすめです。', '<b>14시쯤부터 비 예보가 있어요.</b><br>연남동은 실내 카페 위주를 추천해요.') },
     ret: { trip1: head(L('さくらさん、3日目です', '사쿠라 님, 3일 차예요'), L('今日は<br>帰国日です', '오늘은<br>귀국일이에요')), meta1: L('KE719・仁川空港 T2・18:30発', 'KE719 · 인천공항 T2 · 18:30 출발') },
     aft: { trip1: head(L('おかえりなさい、さくらさん', '다녀오셨어요, 사쿠라 님'), L('ソウル旅の<br>思い出', '서울 여행의<br>추억')), meta1: L('<span class="nw">12月5日〜7日</span>・<span class="nw">3日間</span>・<span class="nw">2名</span>', '<span class="nw">12월 5일~7일</span> · <span class="nw">3일</span> · <span class="nw">2명</span>') },
   }[S.stage];
@@ -206,7 +213,7 @@ function nextBlocks(k) {                           // 다음 일정 + 오늘의 
 }
 const tripSum = () => `<section class="sec"><div class="box"><h2 class="display">${L('今回の旅', '이번 여행')}</h2>
     <dl class="stats"><div><dd>${L('3日', '3일')}</dd><dt>${L('旅行日数', '여행 일수')}</dt></div><div><dd>${L('9か所', '9곳')}</dd><dt>${L('訪れた場所', '방문한 곳')}</dt></div><div><dd>${L('約', '약 ')}¥52,000</dd><dt>${L('合計支出', '총 지출')}</dt></div></dl>${ended() ? `<p class="sub sharehint">${L('ルートを公開すると、次に行く人の参考になります', '루트를 공개하면 다음에 가는 사람에게 도움이 돼요')}</p>` : ''}
-    <div class="two"><button class="btn line" data-x>${L('ルートを公開する', '루트 공개하기')}</button><button class="btn" data-act="sheet:line">${L('LINEで送る', 'LINE으로 보내기')}</button></div></div></section>`;
+    <div class="two"><button class="btn line" data-x>${L('ルートを公開', '루트 공개하기')}</button><button class="btn" data-act="sheet:line">${L('LINEで送る', 'LINE으로 보내기')}</button></div></div></section>`;
 // 귀국 후: 이번 여행 요약 → 다음 여행 아이디어 → 새 여행 만들기
 const IDEAS = [
   [{ ja: '釜山 2泊3日', ko: '부산 2박 3일' }, { ja: '海と市場の旅', ko: '바다와 시장 여행' }, 'assets/recommendations/busan-gamcheon.png'],
@@ -282,7 +289,7 @@ function m1() {
   const list = ROUTES.filter((r) => (!V.pick || r.best) && (!q || `${r.ti.ja}${r.ti.ko}${r.by}`.toLowerCase().includes(q)));
   return page(L('みんなの旅', '모두의 여행'), `
     <label class="search">${ic('search')}<input id="q" type="search" value="${esc(V.q)}" placeholder="${L('地域・場所・テーマを検索', '지역·장소·테마 검색')}" aria-label="${L('ルートを検索', '루트 검색')}"></label>
-    <div class="chips scroll"><button class="pillb" aria-pressed="${V.pick}" data-act="pick">${L('編集部おすすめ', '편집부 추천')}</button><button class="pillb" data-x>${L('テーマ', '테마')} ▾</button><button class="pillb" data-x>${L('地域', '지역')} ▾</button><button class="pillb" data-x>${L('期間', '기간')} ▾</button></div>
+    <div class="chips scroll"><button class="pillb" aria-pressed="${V.pick}" data-act="pick">${L('編集部おすすめ', '편집부 추천')}</button><button class="pillb" data-x>${L('テーマ', '테마')}${gi('down')}</button><button class="pillb" data-x>${L('地域', '지역')}${gi('down')}</button><button class="pillb" data-x>${L('期間', '기간')}${gi('down')}</button></div>
     <p class="lab">${q || V.pick ? L(`ルート ${list.length}件`, `루트 ${list.length}개`) : L('ルート 128件（旅を終えたルートのみ）', '루트 128개 (여행을 마친 루트만)')}・${L('コピーが多い順', '복사 많은 순')}</p>
     <div class="cards">${list.map((r) => `<button class="rcard" ${r.go ? `data-go="${r.go}"` : 'data-x'}><span class="rph">${r.img ? `<img src="${r.img}" alt="">` : ic('pin')}</span><span class="tt">${r.best ? `<em class="tag">${L('編集部おすすめ', '편집부 추천')}</em>` : ''}<b>${P(r.ti)}</b><small>${r.by}・${P(r.len)}</small><span class="price">${yen(r.w)}<small>${L('実際の支出', '실제 지출')}</small><span class="like">${ic('heart')}<span class="sr">${L('コピー数', '복사 수')}</span>${r.h}</span></span></span></button>`).join('') || `<p class="empty">${L('見つかりませんでした。別の言葉で試してください。', '찾지 못했어요. 다른 말로 찾아보세요.')}</p>`}</div>`,
   { tab: 1, right: `<button class="link" data-x>${L('自分の共有', '내 공유')}</button>` });
@@ -293,9 +300,9 @@ const SEONGSU = [
 ];
 const m2 = () => page(L('ルート詳細', '루트 상세'), `
     <img class="cover" src="assets/cafe.jpg" alt="${L('窓辺のカフェラテといちごケーキ', '창가의 카페라테와 딸기 케이크')}">
-    <h2 class="display ttl">${P(ROUTES[0].ti)}</h2><p class="sub">みさき・${L('2026年11月の旅行', '2026.11 여행')}・♡ 312・${L('完了', '완료')} 48</p>
+    <h2 class="display ttl">${P(ROUTES[0].ti)}</h2><p class="sub">みさき・${L('2026年11月の旅行', '2026.11 여행')}・${gi('heart')} 312・${L('完了', '완료')} 48</p>
     <ol class="tl">${SEONGSU.map((x) => `<li><time>${x[0]}</time><div class="stop"><b>${P(x[1])}</b>${x[2] ? `<small>${P(x[4])}・${L('実際の支出', '실제')} <em>${yen(x[2])}</em></small>` : ''}</div></li>${x[3] ? `<li class="leg"><span>${P(x[3])}</span></li>` : ''}`).join('')}</ol>
-    <div class="box">${kv(L('交通・そのほか', '교통·기타'), yen(13500))}<div class="kv tot"><span>${L('実際の支出 合計', '실제 지출 합계')}</span><b class="big">${both(65000)}</b></div></div>
+    <div class="box">${kv(L('交通・そのほか', '교통·기타'), yen(13500))}<div class="kv tot"><span>${L('支出の合計', '지출 합계')}</span><b class="big">${both(65000)}</b></div></div>
     <button class="link dim" data-x>${L('このルートを報告する', '이 루트 신고')}</button>`,
   { foot: `<button class="btn wide" ${ended() ? 'data-x' : 'data-act="sheet:copy"'}>${L('自分のルートにコピー', '내 루트로 복사')}</button>` });
 
@@ -317,22 +324,53 @@ const COST_N = () => [L('交通', '교통'), L('食事（ふつう）', '식사 
 const dayCost = (d) => (S.copied === d ? [3000, 15000, 6500, 30000, 10500] : [null, [4750, 15000, 0, 0, 0], [3000, 45000, 14000, 70000, 0], [4750, 15000, 0, 50000, 0]][d]);
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const dayTabs = () => seg([1, 2, 3].map((d) => [d, `Day ${d}`]), S.day, 'day');
-function mapSvg(n) {                               // 모양만 있는 지도 그림(실제 지도 아님)
-  const pts = [[68, 92], [122, 48], [184, 86], [238, 42], [286, 96], [332, 52]].slice(0, n);
-  return `<svg class="map" viewBox="0 0 400 140" role="img" aria-label="${L('ルートの略図', '루트 약도')}" preserveAspectRatio="xMidYMid slice"><rect width="400" height="140" fill="#E4F5EE"/><path d="M0 122C90 96 150 138 240 116s110-18 160-6v30H0Z" fill="#CBE6F2"/><path d="M0 34h400M0 78h400M70 0v140M170 0v140M256 0v140M346 0v140" stroke="#fff" stroke-width="5"/><polyline points="${pts.join(' ')}" fill="none" stroke="#00875A" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/>${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="12" fill="#0B4D3B" stroke="#fff" stroke-width="3"/><text x="${p[0]}" y="${p[1] + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${i + 1}</text>`).join('')}</svg>`;
+// 지도 그림 3종: 루트 약도 · 공항 도착층 안내도 · 만날 장소 약도 (모두 예시 그림, 실제 지도 아님)
+const mapBox = (label, body) => `<svg class="map" viewBox="0 0 360 140" role="img" aria-label="${label}" preserveAspectRatio="xMidYMid slice">${body}</svg>`;
+const mtx = (x, y, s, o = '') => `<text x="${x}" y="${y}" text-anchor="middle" class="mt" ${o}>${s}</text>`;
+const goal = (x, y) => `<path d="M${x} ${y}c-8-9-13-14-13-21a13 13 0 0 1 26 0c0 7-5 12-13 21Z" fill="#0B4D3B" stroke="#fff" stroke-width="2.5"/><circle cx="${x}" cy="${y - 21}" r="4.500" fill="#fff"/>`;
+const way = (p) => `<polyline points="${p}" fill="none" stroke="#00875A" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round" stroke-linejoin="round"/>`;
+const SEA = '<path d="M0 0h70c-16 24 10 40-8 64S84 112 60 140H0Z" fill="#CBE6F2"/>';
+const RIVER = (d) => `<path d="${d}" fill="none" stroke="#CBE6F2" stroke-width="20"/>`;
+function routeMap(d, list) {                       // 그날의 장소 이름과 순서. 같은 장소로 돌아오면 한 표시로 합침
+  const copied = S.copied === d, name = (x) => P(x[1]).replace(/\s*[（(].*/, '');
+  const at = copied ? [[52, 88], [142, 46], [196, 90], [252, 46], [308, 90]] : [0, [[46, 88], [212, 88], [300, 50]], [[292, 90], [84, 50], [176, 90]], [[142, 56], [300, 50], [300, 100], [46, 88]]][d];
+  const pins = [];
+  list.forEach((x, i) => { const old = pins.find((p) => p.n === name(x)); if (old) old.k += `・${i + 1}`; else pins.push({ n: name(x), k: `${i + 1}`, p: at[pins.length] }); });
+  const line = list.map((x) => pins.find((p) => p.n === name(x)).p).join(' ');
+  const ground = copied || d === 2 ? RIVER('M-10 22C90 2 150 24 220 14S320 22 370 8') : SEA + RIVER('M60 34C130 10 190 40 250 22S330 24 370 12');
+  return mapBox(`${L('ルートの略図：', '루트 약도: ')}${pins.map((p) => `${p.k} ${p.n}`).join(L('、', ', '))}`, `<rect width="360" height="140" fill="#E4F5EE"/>${ground}<path d="M74 140 128 40M170 140l30-100M262 140l-12-100M70 70h300M60 120h310" stroke="#fff" stroke-width="4" fill="none"/>${way(line)}
+    ${pins.map(({ n, k, p: [x, y] }) => { const w = k.length > 1 ? 38 : 24, e = x < 60 ? ['start', -16] : x > 270 ? ['end', 18] : ['middle', 0]; return `<rect x="${x - w / 2}" y="${y - 12}" width="${w}" height="24" rx="12" fill="#0B4D3B" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${k}</text>${n.length > 8 && copied ? '' : `<text x="${x + e[1]}" y="${y > 60 ? y + 27 : y - 18}" text-anchor="${e[0]}" class="mt">${n}</text>`}`; }).join('')}`);
 }
+function airportMap(to) {                          // 공항 도착층: to = card(카드 창구) / meet(B 출구 앞)
+  const card = to === 'card';
+  return mapBox(card ? L('到着口から受け取り窓口までの見本図', '도착 게이트에서 수령 창구까지의 예시 그림') : L('到着口からB出口前までの見本図', '도착 게이트에서 B 출구 앞까지의 예시 그림'), `<rect width="360" height="140" fill="#DDE9E4"/><rect x="20" y="10" width="320" height="108" rx="10" fill="#fff"/><path d="M20 38V20a10 10 0 0 1 10-10h300a10 10 0 0 1 10 10v18Z" fill="#CFE2DA"/>
+    <rect x="146" y="30" width="68" height="12" rx="3" fill="#00875A"/>${mtx(180, 26, L('到着口', '도착 게이트'))}
+    <rect x="34" y="66" width="66" height="22" rx="5" fill="${card ? '#E4F5EE' : '#F1F5F3'}" stroke="${card ? '#00875A' : '#CFE2DA'}" stroke-width="1.5"/>${mtx(67, 81, L('窓口', '창구'))}
+    ${[['A', 92], ['B', 180], ['C', 268]].map(([n, x]) => `<rect x="${x - 20}" y="112" width="40" height="12" rx="3" fill="${!card && n === 'B' ? '#00875A' : '#8FA39B'}"/>${mtx(x, 136, L(`${n}出口`, `${n} 출구`))}`).join('')}
+    ${card ? way('180,48 180,77 110,77') + goal(67, 64) : way('180,48 180,74') + goal(180, 108)}`);
+}
+function meetMap(b, live) {                        // 만날 장소: 1일 차는 공항, 2·3일 차는 길거리 약도
+  if (b.day === 1 && !live) return airportMap('meet');
+  const spotName = { 1: L('明洞のホテル', '명동 숙소'), 2: L('延南洞カフェ', '연남동 카페'), 3: L('明洞のホテル', '명동 숙소') }[b.day], st = b.day === 2 ? L('弘大入口駅', '홍대입구역') : L('明洞駅', '명동역');
+  return mapBox(live ? L('サポーターの位置の見本図', '서포터 위치 예시 그림') : L(`${st}から${spotName}前までの見本図`, `${st}에서 ${spotName} 앞까지의 예시 그림`), `<rect width="360" height="140" fill="#fff"/>
+    ${[[0, 0, 96, 42], [112, 0, 116, 42], [244, 0, 116, 42], [0, 58, 96, 50], [112, 58, 116, 50], [244, 58, 116, 50], [0, 124, 228, 16], [244, 124, 116, 16]].map(([x, y, w, h], i) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${i === 5 ? '#CFEBDD' : i === 2 ? '#DCEFD9' : '#EDF2F0'}"/>`).join('')}
+    <rect x="20" y="68" width="92" height="24" rx="12" fill="#2F6FB5"/><text x="66" y="84" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${st}</text>
+    ${way('66,96 66,116 236,116 236,84 258,84')}${goal(302, 82)}${mtx(302, 100, spotName)}
+    ${live ? `<circle cx="168" cy="116" r="15" fill="#2F6FB5" opacity=".2"/><circle cx="168" cy="116" r="7.500" fill="#2F6FB5" stroke="#fff" stroke-width="2.500"/>${mtx(168, 98, L('サポーター', '서포터'))}` : ''}`);
+}
+const mapNote = () => `<p class="lab mapnote">${L('見本の図です。実際の配置とは異なります。', '예시 그림이에요. 실제 배치와 달라요.')}</p>`;
 function r2() {
   const d = S.day, list = dayRoute(d), b = S.booking, view = ended();       // view: 끝난 여행은 보기만 (편집·예약·예상 비용 없음)
   const rows = list.map((x) => `<li><time>${x[0]}</time><div class="stop"><b>${P(x[1])}</b>${x[2] && P(x[2]) ? `<small>${P(x[2])}</small>` : ''}${x[4] && !view ? `<button class="link" data-act="showko:${x[4]}">${L('韓国語で見せる', '한국어로 보여주기')}</button>` : ''}</div></li>
-    ${x[5] && !view ? `<li class="note"><div><b>${L('12:30 ランチの時間が空いています', '12:30 점심 시간이 비어 있어요')}</b><small>${L('近くのおすすめ：弘大カルグクス・1人 約¥990', '근처 맛집 추천: 홍대 칼국수 · 1인 약 ¥990')}</small></div></li>` : ''}
+    ${x[5] && !view ? `<li class="note"><div><b>${L('12:30 ランチが未定です', '12:30 점심 시간이 비어 있어요')}</b><small>${L('近くの弘大カルグクス・約¥990', '근처 홍대 칼국수 · 약 ¥990')}</small></div></li>` : ''}
     ${x[3] ? `<li class="leg"><span>${P(x[3])}</span></li>` : ''}`).join('');
-  return page(`Day ${d}・${P(DAYS[d])}`, `${dayTabs()}${mapSvg(list.length)}
+  return page(`Day ${d}・${P(DAYS[d])}`, `${dayTabs()}${routeMap(d, list)}
     ${view ? '' : `<div class="links in">${d === 2 ? `<span class="rainy">${ic('rain')}${L('14時から雨・屋内がおすすめ', '14시부터 비 · 실내 추천')}</span>` : '<span></span>'}<button class="link" data-act="opt">${L('順番を最適化', '순서 최적화')}</button></div>`}
     ${S.copied === d ? `<p class="ok">${L('みさきさんのルートをコピーしました', 'みさき 님의 루트를 복사했어요')}</p>` : ''}
     ${b && b.day === d ? `<button class="row sup" data-go="s5"><span class="ti">${ic('user')}</span><span class="tt"><b>${bookTime().s}–${bookTime().e} ${P(SUPS[b.sup].name)}</b><small>${P(TASKS[b.task])}</small></span>${ic('next', 2)}</button>` : ''}
     <ol class="tl${view ? '' : ' edit'}">${rows}</ol>${view ? '' : `<button class="btn line wide" data-x>＋ ${L('場所を追加', '장소 추가')}</button>`}`,
   view ? {} : { right: `<button class="link" data-act="rsave">${L('保存', '저장')}</button>`,
-    foot: `<button class="kv plain" data-go="r5:${d}"><span>${L('1日の予想（1人）', '하루 예상 (1인)')}</span><b>${both(sum(dayCost(d)))}</b></button><div class="two"><button class="btn line" data-go="s1:${d === 1 ? 'pickup' : 'order'}">${L('サポーターを予約', '서포터 예약')}</button><button class="btn" data-go="r5:${d}">${L('予算を見る', '예산 보기')}</button></div>` });
+    foot: `<div class="two"><button class="btn line" data-go="s1:${d === 1 ? 'pickup' : 'order'}">${L('サポーターを予約', '서포터 예약')}</button><button class="btn cost" data-go="r5:${d}"><span><small>${L('1日の予算（1人）を見る', '하루 예산(1인) 보기')}</small><b>${both(sum(dayCost(d)))}</b></span></button></div>` });
 }
 function r5() {
   const B = S.budget, k = B.two ? 2 : 1;
@@ -353,7 +391,7 @@ function r5() {
 }
 function h7() {
   const ph = V.phase, c = counts(cur, ph), items = appItems(cur, ph), hid = items.filter((x) => x.hidden);
-  const row = (x) => `<li>${x.auto ? `<span class="ck auto" role="checkbox" aria-checked="${x.done}" aria-disabled="true"><i>${ic('check', 3)}</i>${x.title}${x.opt ? L('（任意）', ' (선택)') : ''}</span>` : `<button class="ck" role="checkbox" aria-checked="${x.done}" data-act="tog:${x.id}"><i>${ic('check', 3)}</i>${x.title}</button>`}
+  const row = (x) => `<li>${x.auto ? `<span class="ck auto" role="checkbox" aria-checked="${x.done}" aria-disabled="true"><i>${ic('check', 3)}</i>${x.title}${x.opt ? (x.wait ? L('（任意・確定待ち）', ' (선택 · 확정 대기)') : L('（任意）', ' (선택)')) : ''}</span>` : `<button class="ck" role="checkbox" aria-checked="${x.done}" data-act="tog:${x.id}"><i>${ic('check', 3)}</i>${x.title}</button>`}
     ${x.go ? `<button class="mini" data-go="${x.go}" aria-label="${x.title} ${L('を開く', '열기')}">${ic('next', 2)}</button>` : ''}<button class="mini" data-act="hide:${x.id}" aria-label="${x.title} ${x.hidden ? L('を戻す', '다시 보기') : L('を非表示', '숨기기')}">${ic(x.hidden ? 'back' : 'eye')}</button></li>`;
   return page(L('旅のチェックリスト', '여행 체크리스트'), `${phaseTabs()}
     <div class="kv tot"><h2 class="display">${phaseName(ph)}</h2><b>${c.n}/${c.all} ${L('完了', '완료')}</b></div>
@@ -367,17 +405,17 @@ const TASKS = [{ ja: '道案内', ko: '길 안내' }, { ja: '注文サポート'
 const LEVELS = [{ ja: '不可', ko: '불가' }, { ja: '初級', ko: '초급' }, { ja: '中級', ko: '중급' }, { ja: '上級', ko: '고급' }];
 const LV_DESC = [{ ja: '日本語なし（翻訳アプリを使用）', ko: '일본어 불가 (번역 앱 사용)' }, { ja: 'あいさつ・単語中心', ko: '인사와 단어 중심' }, { ja: '日常会話ができます', ko: '일상 대화 가능' }, { ja: '細かい相談もできます', ko: '자세한 상담도 가능' }];
 const SUPS = [
-  { name: { ja: 'キム・ハナ', ko: '김하나' }, lv: 2, star: 4.9, n: 23, at: '11/20', ar: { ja: '明洞・弘大・仁川空港', ko: '명동·홍대·인천공항' }, bio: { ja: '日本に1年、交換留学していました。お店での注文や買い物をお手伝いします。', ko: '일본에서 교환학생 1년. 맛집 주문과 쇼핑을 잘 도와드려요.' } },
-  { name: { ja: 'イ・ジュン', ko: '이준' }, lv: 3, star: 4.8, n: 41, at: '10/02', ar: { ja: '明洞・江南・仁川空港', ko: '명동·강남·인천공항' }, bio: { ja: '東京で3年働きました。移動の多い日もお任せください。', ko: '도쿄에서 3년 일했어요. 이동이 많은 날도 맡겨 주세요.' } },
-  { name: { ja: 'パク・ソヨン', ko: '박서연' }, lv: 2, star: 4.7, n: 9, at: '11/28', ar: { ja: '弘大・延南洞・仁川空港', ko: '홍대·연남동·인천공항' }, bio: { ja: 'カフェ巡りが好きです。ゆっくり一緒に歩きましょう。', ko: '카페 투어를 좋아해요. 천천히 함께 걸어요.' } },
-  { name: { ja: 'チェ・ミン', ko: '최민' }, lv: 3, star: 4.6, n: 17, at: '11/05', ar: { ja: '明洞・仁川空港', ko: '명동·인천공항' }, bio: { ja: '日本語を勉強して8年です。', ko: '일본어를 공부한 지 8년 됐어요.' } },
-  { name: { ja: 'チョン・ユナ', ko: '정유나' }, lv: 2, star: 4.6, n: 12, at: '11/12', ar: { ja: '聖水・弘大・仁川空港', ko: '성수·홍대·인천공항' }, bio: { ja: 'ソウル生まれの大学院生です。', ko: '서울에서 나고 자란 대학원생이에요.' } },
+  { name: { ja: 'キム・ハナ', ko: '김하나' }, lv: 2, star: 4.9, n: 23, pt: { ja: '空港お迎え 12回', ko: '공항 마중 12회' }, at: '11/20', ar: { ja: '明洞・弘大・仁川空港', ko: '명동·홍대·인천공항' }, bio: { ja: '日本に1年、交換留学していました。お店での注文や買い物をお手伝いします。', ko: '일본에서 교환학생 1년. 맛집 주문과 쇼핑을 잘 도와드려요.' } },
+  { name: { ja: 'イ・ジュン', ko: '이준' }, lv: 3, star: 4.8, n: 41, pt: { ja: '東京勤務3年・細かい相談も', ko: '도쿄 근무 3년 · 자세한 상담' }, at: '10/02', ar: { ja: '明洞・江南・仁川空港', ko: '명동·강남·인천공항' }, bio: { ja: '東京で3年働きました。移動の多い日もお任せください。', ko: '도쿄에서 3년 일했어요. 이동이 많은 날도 맡겨 주세요.' } },
+  { name: { ja: 'パク・ソヨン', ko: '박서연' }, lv: 2, star: 4.7, n: 9, pt: { ja: 'カフェの注文が得意', ko: '카페 주문이 특기' }, at: '11/28', ar: { ja: '弘大・延南洞・仁川空港', ko: '홍대·연남동·인천공항' }, bio: { ja: 'カフェ巡りが好きです。ゆっくり一緒に歩きましょう。', ko: '카페 투어를 좋아해요. 천천히 함께 걸어요.' } },
+  { name: { ja: 'チェ・ミン', ko: '최민' }, lv: 3, star: 4.6, n: 17, pt: { ja: '返信が早い・平均5分', ko: '답장이 빨라요 · 평균 5분' }, at: '11/05', ar: { ja: '明洞・仁川空港', ko: '명동·인천공항' }, bio: { ja: '日本語を勉強して8年です。', ko: '일본어를 공부한 지 8년 됐어요.' } },
+  { name: { ja: 'チョン・ユナ', ko: '정유나' }, lv: 2, star: 4.6, n: 12, pt: { ja: '聖水・弘大の道に詳しい', ko: '성수·홍대 길을 잘 알아요' }, at: '11/12', ar: { ja: '聖水・弘大・仁川空港', ko: '성수·홍대·인천공항' }, bio: { ja: 'ソウル生まれの大学院生です。', ko: '서울에서 나고 자란 대학원생이에요.' } },
 ];
 const F0 = (k) => (k === 'pickup' ? { day: 1, start: 900, min: 120, task: 2, lv: 2, n: 2 } : { day: 2, start: 840, min: 120, task: 1, lv: 2, n: 2 });
 const spot = (f) => ({ 1: L('仁川空港 T2・B出口前', '인천공항 T2 · B 출구 앞'), 2: L('延南洞カフェ前', '연남동 카페 앞'), 3: L('明洞のホテル前', '명동 숙소 앞') })[f.day];
 const when = (f) => `${P(DAYS[f.day])} ${bookTime(f).s}–${bookTime(f).e}`;
 const price = (i, f = S.find) => (S.rates[SUPS[i].lv][0] * f.min) / 60;
-const avatar = (i) => `<span class="av c${i}" aria-hidden="true">${P(SUPS[i].name).replace(/.*・/, '').slice(0, 1)}</span>`;
+const avatar = (i) => `<img class="av" src="assets/supporters/${i}.webp" width="72" height="72" alt="">`;
 const hours = (m) => L(`${m / 60}時間`, `${m / 60}시간`);
 function s1() {
   const f = S.find || (S.find = F0(pickup() || !before() ? 'order' : 'pickup'));
@@ -404,26 +442,27 @@ function s2() {
   return page(L(`サポーター候補 ${ids.length}名`, `서포터 후보 ${ids.length}명`), `
     <button class="row cond" data-go="s1"><span class="tt"><b>${when(f)}</b><small>${P(TASKS[f.task])}・${P(LEVELS[f.lv])}${f.lv < 3 ? L('以上', ' 이상') : ''}</small></span>${L('変更', '변경')}</button>
     ${seg([[0, L('おすすめ', '추천순')], [1, L('レビュー', '후기순')], [2, L('料金', '가격순')]], V.sort, 'sort')}
-    <div class="cards">${ids.map((i) => `<button class="scard" data-go="s3:${i}">${avatar(i)}<span class="tt"><b>${P(SUPS[i].name)} <em class="tag">${P(LEVELS[SUPS[i].lv])}</em></b><small class="ver">${ic('shield')}${L('本人確認済み', '본인 확인')}・★ ${SUPS[i].star} (${SUPS[i].n})</small><small>${L('会話評価', '회화 평가')} ${SUPS[i].at}</small><span class="price">${yen(price(i))}<small>/ ${hours(f.min)}</small></span></span>${ic('next', 2)}</button>`).join('')}</div>
-    <p class="sub hold2">${L('表示金額はサポーター利用料です。交通費は別途かかります。', '표시 금액은 서포터 이용료이며, 교통비는 별도예요.')}</p>`);
+    <p class="ver">${ic('shield')}${L('全員、本人確認済みです', '모두 본인 확인을 마쳤어요')}</p>
+    <div class="cards">${ids.map((i) => `<button class="scard" data-go="s3:${i}">${avatar(i)}<span class="tt"><b>${P(SUPS[i].name)} <em class="tag">${P(LEVELS[SUPS[i].lv])}</em></b><small class="pt">${P(SUPS[i].pt)}</small><small>${star()} ${SUPS[i].star} (${SUPS[i].n})・${L('会話評価', '회화 평가')} ${SUPS[i].at}</small><span class="price">${yen(price(i))}<small>/ ${hours(f.min)}</small></span></span>${ic('next', 2)}</button>`).join('')}</div>
+    <p class="sub hold2">${L('表示金額はサポーター利用料です。交通費は別途かかります。', '표시 금액은 서포터 이용료이며, 교통비는 별도예요.')}</p><p class="sub">${L('写真（AI作成）と実績は見本です。', '사진(AI 제작)과 실적은 예시예요.')}</p>`);
 }
 function s3() {
   const i = V.sup, x = SUPS[i], f = S.find || (S.find = F0('pickup'));
   return page(L('サポータープロフィール', '서포터 프로필'), `
-    <div class="prof">${avatar(i)}<div><h2 class="display">${P(x.name)}</h2><p class="ver">${ic('shield')}${L('本人確認済み・ソウル・活動8か月', '본인 확인 · 서울 · 활동 8개월')}</p></div></div>
+    <div class="prof">${avatar(i)}<div><h2 class="display">${P(x.name)}</h2><p class="ver">${ic('shield')}${L('本人確認済み・ソウル・活動8か月', '본인 확인 · 서울 · 활동 8개월')}</p><p class="pt">${P(x.pt)}</p></div></div>
     <div class="box">${kv(L('日本語レベル', '일본어 수준'), P(LEVELS[x.lv]))}<p class="sub">${P(LV_DESC[x.lv])}・${L('会話評価', '회화 평가')} 2026/${x.at}</p>${kv(L('対応エリア', '가능 지역'), P(x.ar))}${kv(L('対応時間', '가능 시간'), L('平日午後・週末終日', '평일 오후, 주말 종일'))}</div>
     <div class="box"><h2 class="display">${L('自己紹介', '자기소개')}</h2><p>${P(x.bio)}</p>${lang === 'ja' ? `<details><summary>原文を見る</summary><p lang="ko">${x.bio.ko}</p></details>` : ''}</div>
-    <div class="box"><h2 class="display">${L('レビュー', '후기')} ${x.n}</h2><p><span aria-label="${L('星5つ', '별 5개')}" class="stars">★★★★★</span><br>${L('空港からホテルまでとても親切でした。', '공항에서 숙소까지 친절했어요.')}</p><p class="sub">まい・2026.11</p></div>`,
-  { foot: `<div class="kv"><span>${hours(f.min)}・${L(`${f.n}名`, `${f.n}명`)}</span><b>${yen(price(i))}</b></div><button class="btn wide" data-go="s4">${L('このサポーターを予約', '이 서포터로 예약')}</button>` });
+    <div class="box"><h2 class="display">${L('レビュー', '후기')} ${x.n}</h2><p><span role="img" aria-label="" class="stars">${star().repeat(5)}</span><br>${L('空港からホテルまでとても親切でした。', '공항에서 숙소까지 친절했어요.')}</p><p class="sub">まい・2026.11</p></div><p class="sub">${L('写真（AI作成）と実績は見本です。', '사진(AI 제작)과 실적은 예시예요.')}</p>`,
+  { foot: `<div class="kv"><span>${hours(f.min)}・${L(`${f.n}名`, `${f.n}명`)}</span><b>${both(price(i))}</b></div><button class="btn wide" data-go="s4">${L('このサポーターを予約', '이 서포터로 예약')}</button>` });
 }
 function s4() {
   const i = V.sup, f = S.find || (S.find = F0('pickup')), r = S.rates[SUPS[i].lv][0];
   return page(L('予約の確認', '예약 확인'), `
     <div class="box">${kv(L('サポーター', '서포터'), `${P(SUPS[i].name)}${L('（', ' (')}${P(LEVELS[SUPS[i].lv])}${L('）', ')')}`)}${kv(L('日時', '일시'), when(f))}${kv(L('待ち合わせ', '만날 장소'), spot(f))}${kv(L('内容・人数', '업무·인원'), `${P(TASKS[f.task])}・${L(`${f.n}名`, `${f.n}명`)}`)}</div>
     <div class="box">${kv(`${won(r)} × ${hours(f.min)}`, won(price(i)))}<div class="kv tot"><span>${L('お支払い金額', '결제 금액')}</span><b class="big">${won(price(i))}<small>${yen(price(i))}</small></b></div>${kv(L('お支払い方法（見本）', '결제 수단(예시)'), 'VISA ****1234')}</div>
-    <div class="warn">${ic('clock')}<p><b>${L('キャンセル・延長について', '취소·연장 안내')}</b><br>${L('24時間前まで無料、以降50%、無断キャンセル100%。延長は30分単位です。', '24시간 전까지 무료, 이후 50%, 노쇼 100%. 연장은 30분 단위예요.')}</p></div>
-    <button class="ck" role="checkbox" aria-checked="${V.agree}" data-act="agree"><i>${ic('check', 3)}</i>${L('利用規約と安全ルールに同意します', '이용 약관과 안전 수칙에 동의합니다')}</button>`,
-  { foot: `<button class="btn wide" data-act="pay" ${V.agree && !V.busy.pay ? '' : 'disabled'} ${V.busy.pay ? 'aria-busy="true"' : ''}>${V.busy.pay ? L('処理中…', '처리 중…') : L(`${won(price(i))} を支払う`, `${won(price(i))} 결제하기`)}</button>` });
+    <div class="warn">${ic('clock')}<p><b>${L('キャンセル・延長について', '취소·연장 안내')}</b><br>${L('24時間前まで無料、以降50%、無断キャンセル100%。延長は30分単位。', '24시간 전까지 무료, 이후 50%, 노쇼 100%. 연장은 30분 단위예요.')}</p></div>
+    <p class="sub">${L('決済はウォンです。円は目安の金額です。', '결제는 원화예요. 엔화는 예상 금액이에요.')}</p>`,
+  { foot: `<button class="ck" role="checkbox" aria-checked="${V.agree}" data-act="agree"><i>${ic('check', 3)}</i>${L('利用規約と安全ルールに同意します', '이용 약관과 안전 수칙에 동의합니다')}</button><button class="btn wide" data-act="pay" ${V.agree && !V.busy.pay ? '' : 'disabled'} ${V.busy.pay ? 'aria-busy="true"' : ''}>${V.busy.pay ? L('処理中…', '처리 중…') : L(`${won(price(i))}（${yen(price(i))}）を支払う`, `${won(price(i))} (${yen(price(i))}) 결제`)}</button>` });
 }
 const noBook = () => page(L('予約の詳細', '예약 상세'), `<img class="empty-img" src="assets/paper-collage-screens/02-empty-itinerary.png" alt=""><p class="empty">${L('まだ予約がありません', '아직 예약이 없어요')}</p><button class="btn wide" data-go="s1">${L('サポーターを探す', '서포터 찾기')}</button>`);
 function s5() {
@@ -433,7 +472,7 @@ function s5() {
     <ol class="steps">${st.map((n, i) => `<li class="${i < b.st || b.st === 4 ? 'past' : i === b.st ? 'now' : ''}" ${i === b.st ? 'aria-current="step"' : ''}><i>${i < b.st || b.st === 4 ? ic('check', 3) : i + 1}</i>${n}</li>`).join('')}</ol>
     ${b.st === 0 ? `<div class="warn">${ic('clock')}<p><b>${L('サポーターの確定を待っています。', '서포터의 확정을 기다리고 있어요.')}</b><br>${L('確定したらお知らせします。', '확정되면 알려 드려요.')}</p></div>` : ''}
     <div class="box"><div class="prof small">${avatar(b.sup)}<div><b>${P(SUPS[b.sup].name)}</b><p class="sub">${P(LEVELS[SUPS[b.sup].lv])}・${P(TASKS[b.task])}</p></div></div>${kv(L('日時', '일시'), when(b))}${kv(L('待ち合わせ', '만날 장소'), spot(b))}</div>
-    ${mapSvg(3)}
+    ${meetMap(b)}${mapNote()}
     ${b.st > 0 && b.st < 4 ? `<div class="box code"><p class="lab">${L('待ち合わせ確認コード', '만남 확인 코드')}</p><p class="digits display" aria-label="4821">${[...'4821'].map((n) => `<span>${n}</span>`).join('')}</p><p class="sub">${L('サポーターと同じ番号か確認してください', '서포터와 같은 번호인지 확인하세요')}</p></div>` : ''}
     <button class="link" data-go="r2:${b.day}">${L(`Day ${b.day} の予定にも表示されます`, `Day ${b.day} 일정에도 표시돼요`)}${ic('next', 2)}</button>`,
   { foot: b.st === 4 ? `<p class="ok">${L('ご利用ありがとうございました', '이용해 주셔서 고마워요')}</p>` : `<div class="two"><button class="btn line" data-x>${L('チャット', '채팅')}</button><button class="btn line" data-x>${L('変更・キャンセル', '변경·취소')}</button></div>
@@ -444,7 +483,7 @@ function s7() {
   if (b.st === 4) return s5();
   return page(L('サポーターと一緒です', '서포터와 함께하는 중'), `
     <div class="prog live"><h2 class="display">${L('進行中・42分経過', '진행 중 · 42분 경과')}</h2><p>${L(`${bookTime().s} 開始・${bookTime().e} 終了予定`, `${bookTime().s} 시작 · ${bookTime().e} 종료 예정`)}</p></div>
-    ${mapSvg(3)}<p class="sub">${L('サポーターの位置（予約時間中、アプリの画面がついている間だけ共有）', '서포터 위치 (예약 시간에만, 앱 화면이 켜져 있을 때)')}</p>
+    ${meetMap(b, true)}${mapNote()}<p class="sub">${L('位置の共有は予約時間中・画面表示中だけです', '위치는 예약 시간에, 화면이 켜져 있을 때만 공유돼요')}</p>
     <div class="two"><button class="btn line" data-x>${L('チャット', '채팅')}</button><button class="btn line" data-act="sheet:ext">${L('30分延長', '30분 연장')}</button></div>
     <button class="btn sosb wide" data-act="sheet:sos">${ic('siren')}${L('SOS 緊急サポート', 'SOS 긴급 도움')}</button>
     <button class="row" data-x><span class="tt"><b>${L('通報・ブロック', '신고·차단')}</b><small>${L('不適切な行動を知らせる', '부적절한 행동 신고')}</small></span>${ic('next', 2)}</button>`,
@@ -467,13 +506,13 @@ function c1() {
 }
 const c3 = () => page(L('カードの受け取り案内', '카드 수령 안내'), `
     <div class="box code"><p class="lab">${L('予約コード', '예약 코드')}</p><p class="huge display">TM-4821</p><p class="sub">${L('窓口でパスポートと一緒に見せてください', '창구에서 여권과 함께 보여주세요')}</p></div>
-    ${mapSvg(2)}<button class="link" data-x>${L('窓口の案内図・空港ガイド', '창구 위치 안내도 · 공항 가이드')}${ic('next', 2)}</button>
+    ${airportMap('card')}${mapNote()}<button class="link" data-x>${L('窓口の案内図・空港ガイド', '창구 위치 안내도 · 공항 가이드')}${ic('next', 2)}</button>
     <div class="box">${kv(L('場所', '장소'), L('T2 1階 到着ロビー', 'T2 1층 도착층'))}${kv(L('営業時間', '운영 시간'), '06:00–22:00')}${kv(L('持ち物', '준비물'), L('パスポート、予約コード', '여권, 예약 코드'))}</div>
-    <div class="warn">${ic('clock')}<p>${L('営業時間外に到着した場合は、翌日に市内の受け取り場所をご案内します。', '운영 시간 외에 도착하면 다음 날 시내 수령처를 안내해요.')}</p></div>
+    <div class="warn">${ic('clock')}<p>${L('時間外の到着は翌日、市内で受け取れます。', '시간 외 도착은 다음 날 시내에서 받아요.')}</p></div>
     <button class="btn line wide" data-act="csave">${S.cardSaved ? L('オフライン保存済み', '오프라인 저장 완료') : L('オフライン保存', '오프라인 저장')}</button>`,
 { foot: `<button class="btn wide" data-act="got" ${S.cardGot || S.stage !== 'arrA' ? 'disabled' : ''}>${S.cardGot ? L('受け取り済み', '수령 완료') : S.stage === 'arrA' ? L('カードを受け取りました', '카드를 받았어요') : L('到着後に受け取れます', '도착 후 받을 수 있어요')}</button>` });
 
-const CATS = () => [['fav', L('☆ よく使う', '☆ 자주 쓰는')], ['taxi', L('タクシー', '택시')], ['food', L('レストラン', '식당')], ['shop', L('ショッピング', '쇼핑')], ['med', L('病院・薬局', '병원·약국')], ['help', L('困ったとき', '곤란할 때')]];
+const CATS = () => [['fav', star() + L('よく使う', '자주 쓰는')], ['taxi', L('タクシー', '택시')], ['food', L('レストラン', '식당')], ['shop', L('ショッピング', '쇼핑')], ['med', L('病院・薬局', '병원·약국')], ['help', L('困ったとき', '곤란할 때')]];
 const PHR = [['f1', 'food', '2人です', '2명이에요'], ['f2', 'food', 'えびを抜いてください', '새우를 빼 주세요'], ['f3', 'shop', 'カードで払えますか？', '카드 결제 되나요?'], ['t1', 'taxi', 'ここで降ろしてください', '여기서 내려 주세요'], ['t2', 'taxi', 'トランクを開けてください', '트렁크를 열어 주세요'], ['f4', 'food', 'おすすめは何ですか？', '추천 메뉴가 뭐예요?'], ['s1', 'shop', '免税はできますか？', '면세 되나요?'], ['m1', 'med', 'お腹が痛いです', '배가 아파요'], ['m2', 'med', '風邪薬をください', '감기약 주세요'], ['h1', 'help', '道に迷いました', '길을 잃었어요'], ['h2', 'help', '日本語ができる人はいますか？', '일본어 할 수 있는 분 계세요?']];
 const ALG = [['えび', '새우'], ['かに', '게'], ['卵', '달걀'], ['牛乳', '우유'], ['そば', '메밀'], ['ピーナッツ', '땅콩']];
 function bigText() {                               // 지금 크게 보여줄 한국어 문장과 일본어 뜻
@@ -481,17 +520,17 @@ function bigText() {                               // 지금 크게 보여줄 �
   if (V.h6 === 'alg') { const a = ALG.find((x) => x[1] === V.allergy); return { sm: '알레르기가 있어요', ko: `${a[1]} 알레르기가 있어요. ${a[1]} 빼 주세요.`, ja: `${a[0]}アレルギーがあります。${a[0]}を抜いてください。` }; }
   if (V.h6 === 'phr') return { sm: '', ko: PHR[0][3], ja: PHR[0][2] };
   if (V.place) return { sm: '이곳으로 가 주세요', ko: V.place, ja: 'ここに行ってください' };
-  return { sm: '이 주소로 가 주세요', ko: '토모호텔 명동\n서울 중구 명동길 00', ja: 'この住所に行ってください・ソウル特別市 中区 明洞キル 00', tel: '02-000-0000' };
+  return { sm: '이 주소로 가 주세요', ko: '토모호텔 명동\n서울 중구 명동길 00', ja: 'この住所に行ってください・<span class="nw">ソウル特別市</span> <span class="nw">中区 明洞キル 00</span>', tel: '02-000-0000' };
 }
 function h6() {
   const b = bigText(), list = PHR.filter((p) => (V.cat === 'fav' ? V.fav.includes(p[0]) : p[1] === V.cat));
   return page(L('見せるカード', '보여주기 카드'), `<p class="sub rightx">${L('オフラインでも見られます', '인터넷 없이도 볼 수 있어요')}</p>
     ${seg([['addr', L('住所', '주소')], ['phr', L('フレーズ', '문장')], ['alg', L('アレルギー', '알레르기')]], V.h6, 'h6')}
-    <div class="showcard"><div lang="ko">${b.sm ? `<small>${b.sm}</small>` : ''}<p>${b.ko.replace('\n', '<br>')}</p></div><small lang="ja">${b.ja}</small>${b.tel ? `<small>☎ ${b.tel}</small>` : ''}</div>
+    <div class="showcard"><div lang="ko">${b.sm ? `<small>${b.sm}</small>` : ''}<p>${b.ko.replace('\n', '<br>')}</p></div><small lang="ja">${b.ja}</small>${b.tel ? `<small>${gi('phone')} ${b.tel}</small>` : ''}</div>
     <div class="two"><button class="btn line" data-act="speak">${ic('sound')}${L('音声で聞く', '소리로 듣기')}</button><button class="btn line" data-act="kcopy">${ic('copy')}${L('コピー', '복사')}</button></div>
     ${V.h6 === 'alg' ? `<div class="chips">${ALG.map((a) => `<button class="pillb" aria-pressed="${a[1] === V.allergy}" data-act="alg:${a[1]}">${L(a[0], a[1])}</button>`).join('')}</div>` : `
     <div class="chips">${CATS().map(([k, n]) => `<button class="pillb" aria-pressed="${k === V.cat}" data-act="cat:${k}">${n}</button>`).join('')}</div>
-    <ul class="phr">${list.map((p) => `<li><button data-act="big:${p[0]}"><b>${L(p[2], p[3])}</b><small lang="${L('ko', 'ja')}">${L(p[3], p[2])}</small></button><button class="mini star" aria-pressed="${V.fav.includes(p[0])}" aria-label="${L('よく使う', '자주 쓰는')}" data-act="fav:${p[0]}">${V.fav.includes(p[0]) ? '★' : '☆'}</button></li>`).join('') || `<li class="empty">${L('☆を押すとここに集まります', '☆를 누르면 여기에 모여요')}</li>`}</ul>`}
+    <ul class="phr">${list.map((p) => `<li><button data-act="big:${p[0]}"><b>${L(p[2], p[3])}</b><small lang="${L('ko', 'ja')}">${L(p[3], p[2])}</small></button><button class="mini star" aria-pressed="${V.fav.includes(p[0])}" aria-label="${L('よく使う', '자주 쓰는')}" data-act="fav:${p[0]}">${star(V.fav.includes(p[0]))}</button></li>`).join('') || `<li class="empty">${L('星を押すとここに集まります', '별을 누르면 여기에 모여요')}</li>`}</ul>`}
     <p class="lab">${L('相手が指さしで答えます', '상대가 손가락으로 답해요')}</p><div class="ans" lang="ko">${['네', '아니요', '모르겠어요'].map((x) => `<button class="btn line" data-act="ans:${x}">${x}</button>`).join('')}</div><div class="ans five">${[1, 2, 3, 4, 5].map((x) => `<button class="btn line" data-act="ans:${x}">${x}</button>`).join('')}</div>`,
   { right: `<button class="link" data-act="sheet:wide">${L('大きく', '크게')}</button>`, foot: `<button class="btn line wide" data-x>＋ ${L('新しいカードを作る（翻訳）', '새 카드 만들기 (번역)')}</button>` });
 }
@@ -676,7 +715,7 @@ const ACT = {
   nobook() { showToast(L('まだ予約がありません', '아직 예약이 없어요')); },
   sort(i) { V.sort = +i; },
   agree() { V.agree = !V.agree; },
-  pay() { const f = { ...S.find }, sup = V.sup; later('pay', () => { S.booking = { ...f, sup, st: 0 }; S.fold = true; go('s5', true); showToast(L('予約を受け付けました', '예약을 접수했어요')); }); },
+  pay() { const f = { ...S.find }, sup = V.sup; later('pay', () => { S.booking = { ...f, sup, st: 0 }; V.agree = false; S.fold = true; go('s5', true); showToast(L('予約を受け付けました', '예약을 접수했어요')); }); },
   meet() { S.booking.st = 3; go('s7'); },
   finish() { S.booking.st = 4; S.fold = true; go('s5', true); },
   ext() { S.booking.min += 30; closeSheet(); showToast(L('30分延長しました', '30분 연장했어요')); },
@@ -716,7 +755,7 @@ const ACT = {
     S.day = ended() ? 1 : Math.max(1, stageDay()); closeSheet(); goHomeTop();
   },
   lang() { applyLang(lang === 'ja' ? 'ko' : 'ja'); },
-  reset() { V.undo = null; S = newS(); Object.assign(V, { q: '', pick: false, sort: 0, agree: true, h6: 'addr', cat: 'fav', big: null, place: null, fav: ['f1', 'f2'], busy: {} }); closeSheet(); goHomeTop(); showToast(L('最初の状態に戻しました', '처음 상태로 되돌렸어요')); },
+  reset() { V.undo = null; S = newS(); Object.assign(V, { q: '', pick: false, sort: 0, agree: false, h6: 'addr', cat: 'fav', big: null, place: null, fav: ['f1', 'f2'], busy: {} }); closeSheet(); goHomeTop(); showToast(L('最初の状態に戻しました', '처음 상태로 되돌렸어요')); },
 };
 function goHomeTop() { goTrip(0); go('home'); scrollTo(0, 0); homeY = 0; }
 
@@ -790,7 +829,7 @@ function go(to, replace) {
   const [id, arg] = to.split(':');
   if (id === 'r2' || id === 'r5') { if (arg) { S.day = +arg; S.budget.all = false; } }
   if (id === 's1' && arg) S.find = F0(arg);
-  if (id === 's3' && arg) V.sup = +arg;
+  if (id === 's3' && arg) { if (V.sup !== +arg) V.agree = false; V.sup = +arg; }   // 다른 서포터를 보면 동의를 다시 받음
   if (id === 'h7') V.phase = phaseOf();
   if (id === 'h6' && route === 'home' && !V.place) V.big = null;
   if (location.hash === `#${id}` || (id === 'home' && !location.hash)) { render(); return; }
