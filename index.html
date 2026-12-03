@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <!-- 스크립트가 켜져 있을 때만 등장 효과를 쓰도록 표시 (꺼져 있으면 내용이 그냥 보임) -->
-<script>document.documentElement.classList.add('js')</script>
+<script>document.documentElement.classList.add('js', 'splashing')</script>
 <style>
   /* =========================================================
      v2: 고급 마감판의 디자인은 유지하고 품질을 보강한 버전
@@ -251,9 +251,21 @@
   }
 </style>
 <!-- 시연 화면(기획서 v0.5)용 모양 -->
-<link rel="stylesheet" href="demo.css?v=45">
+<link rel="stylesheet" href="demo.css?v=46">
+<style>
+  /* 스플래시: 메인 입장 전 초록 바탕 + 흰 로고. 로고 그림 모양대로 흰색을 칠함(mask). JS가 켜진 경우만 보임 */
+  .splash{display:none}
+  .js .splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--green);cursor:pointer}
+  .splash i{width:160px;aspect-ratio:882/278;background:#fff;-webkit-mask:url(assets/tomotabi-logo-rounded-02.svg) center/contain no-repeat;mask:url(assets/tomotabi-logo-rounded-02.svg) center/contain no-repeat}
+  .splash.out{opacity:0;pointer-events:none;transition:opacity .35s cubic-bezier(.32,.72,0,1)}          /* 사라질 때: 흐려지며 */
+  .splash.out i{transform:scale(1.08);transition:transform .35s cubic-bezier(.32,.72,0,1)}               /* 로고는 살짝 커짐 */
+  html.splashing{overflow:hidden}                                                                       /* 스플래시 동안 뒤 화면 스크롤 막기 */
+  @media (prefers-reduced-motion:reduce){.splash.out i{transform:none}}                                  /* 움직임 줄이기: 커지지 않고 흐려지기만 */
+</style>
 </head>
 <body>
+<!-- 스플래시: 메인 입장 전 초록 화면 (열 때마다, 누르면 바로 넘어감). 화면낭독기는 읽지 않음 -->
+<div class="splash" id="splash" aria-hidden="true"><i></i></div>
 <div class="app" id="app">
 <!-- 홈 화면: 여행 3개 보기(상단)는 모든 시점에서 유지 -->
 <div id="home">
@@ -473,7 +485,19 @@
       }
     });
   }, { threshold: .12 });
-  document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+  // 스플래시: 0.9초 머문 뒤(누르면 바로) 흐려지며 사라지고, 그때 홈 등장 효과를 시작 (스플래시 뒤에서 미리 끝나지 않게)
+  const splash = document.getElementById('splash');
+  let splashT = 0;
+  function endSplash() {
+    if (!splash.isConnected || splash.classList.contains('out')) return;
+    clearTimeout(splashT);
+    splash.classList.add('out');
+    document.documentElement.classList.remove('splashing');
+    document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+    setTimeout(() => splash.remove(), 400);
+  }
+  splashT = setTimeout(endSplash, 900);
+  splash.addEventListener('pointerdown', endSplash);
 
   // ---- 2. 언어 전환: 일본어 ⇄ 한국어 ----
   // 한국어 문구표. 일본어 문구는 아래 saveJapanese()가 페이지에서 자동으로 읽어 둠
@@ -771,6 +795,6 @@
   track.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
   window.addEventListener('resize', () => { stopRun(); track.scrollLeft = pos * track.clientWidth; });
 </script>
-<script src="demo.js?v=45"></script>
+<script src="demo.js?v=46"></script>
 </body>
 </html>
