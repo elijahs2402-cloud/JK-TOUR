@@ -13,7 +13,11 @@ button{text-align:inherit}
 
 /* ----- 홈 블록 ----- */
 .prog.folded{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:60px;padding:14px 18px;font-size:var(--fs-body);font-weight:700}
-.prog.folded span{display:flex;align-items:center;gap:8px}.prog.folded .display{font-size:var(--fs-h)}.prog.folded svg{width:18px;height:18px}
+.prog.folded span{display:flex;align-items:center;gap:8px}
+/* 다 마친 준비 카드를 펼쳤을 때: 「접기」는 제목 줄 오른쪽(접힌 상태의 › 와 같은 자리). 누르는 자리 44px, 음수 여백으로 제목 줄 높이는 그대로 */
+.prog-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.prog-hd .fold{flex:none;display:inline-flex;align-items:center;gap:2px;min-height:44px;margin:-12px -10px -12px 0;padding:0 10px;border-radius:12px;color:#fff;font-size:var(--fs-sub);font-weight:700}
+.prog-hd .fold svg{width:14px;height:14px;transform:rotate(-90deg)}.prog.folded .display{font-size:var(--fs-h)}.prog.folded svg{width:18px;height:18px}
 button.state{min-height:44px;padding:0 2px 0 8px;border-radius:12px}
 .go{justify-content:center}
 .links{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px}

@@ -120,8 +120,9 @@ function appItems(i, phase) {
   }
   return out.map((x) => ({ ...x, hidden: S.trips[i].hide.includes(x.id) }));
 }
-function counts(i, phase) {                        // 선택 항목과 숨긴 항목은 빼고, 내 항목은 더함
-  const list = [...appItems(i, phase).filter((x) => !x.opt && !x.hidden).map((x) => x.done), ...S.trips[i].mine[phase].map((x) => x.d)];
+function counts(i, phase) {                        // 선택 항목과 숨긴 항목은 빼고, 내 항목은 묶어서 1개로 셈 (모두 체크해야 완료, 없으면 안 셈. 사용자 결정 2026-12-03)
+  const mine = S.trips[i].mine[phase];
+  const list = [...appItems(i, phase).filter((x) => !x.opt && !x.hidden).map((x) => x.done), ...(mine.length ? [mine.every((x) => x.d)] : [])];
   return { n: list.filter(Boolean).length, all: list.length };
 }
 const phaseName = (p) => ({ pre: L('出発前の準備', '출발 전 준비'), arr: L('入国後のステップ', '입국 후 단계'), ret: L('帰国前のチェック', '귀국 전 체크') })[p];
@@ -142,17 +143,19 @@ function checklist() {
       : `<button class="go${x === first ? '' : ' ghost'}" ${x.go && !['calc', 'air'].includes(x.id) ? link : `data-act="${x.act}:${x.id}"`} ${busy ? 'disabled aria-busy="true"' : ''} aria-label="${x.title}: ${x.btn}">${x.btn}</button>`;
     return `<li class="task${x.done ? ' done' : x.wait ? ' wait' : x.opt ? ' opt' : ''}"><span class="ti" aria-hidden="true">${ic(x.icon)}<span class="dot">${ic(x.wait ? 'clock' : 'check', 3)}</span></span><span class="tt"><b>${x.title}</b><small>${x.sub}</small></span>${right}</li>`;
   });
-  const optRow = shown.length && shown[shown.length - 1].opt ? rows.pop() : '';          // 개수에 넣지 않는 선택 항목은 맨 아래로
   const m = S.trips[cur].mine[ph], mn = m.filter((x) => x.d).length;
-  const cut = 1, left = c.all - c.n, ml = m.length - mn;          // 남은 개수를 앱 항목과 내 항목으로 나눠 보여 줌
+  const cut = 1, left = c.all - c.n, ml = m.length && mn < m.length ? 1 : 0;   // 남은 개수를 앱 항목과 내 항목(묶음 1개)으로 나눠 보여 줌
   const sum = m.length ? m.slice(0, cut).map((x) => esc(P(x.t))).join('・') + (m.length > cut ? L(` ほか${m.length - cut}件`, ` 외 ${m.length - cut}개`) : '') : L('持ち物やメモを追加できます', '챙길 것·메모를 추가하세요');
+  const mineRow = `<li class="task${m.length && mn === m.length ? ' done' : ''}"><span class="ti" aria-hidden="true">${ic('list')}<span class="dot">${ic('check', 3)}</span></span><span class="tt"><b>${L('自分の項目', '내 항목')}</b><small>${sum}</small></span><button class="state" data-act="sheet:mine">${m.length ? `${mn}/${m.length}` : L('追加', '추가')}${ic('next', 2)}</button></li>`;
+  // 미완료 항목이 자동으로 위로 (사용자 결정 2026-12-03): 미완료 → 확정 대기 → 완료 → (비어 있는 내 항목) → 개수에 안 넣는 선택 항목. 같은 묶음 안에서는 원래 순서
+  const rank = (x) => (x.opt ? 3 : x.done ? 2 : x.wait ? 1 : 0);
+  const mineRank = !m.length ? 2.5 : mn === m.length ? 2 : 0;
+  const list = [...shown.map((x, i) => [rank(x), rows[i]]), [mineRank, mineRow]].sort((a, b) => a[0] - b[0]).map((x) => x[1]).join('');
   return `<section class="sec" aria-labelledby="h-prep">
-    <div class="prog"><h2 class="display" id="h-prep">${title}</h2>
-      <p>${done ? L('すべて完了しました', '모두 마쳤어요') : (ml && left - ml ? L(`あと${left}つ（アプリの項目${left - ml}・自分の項目${ml}）`, `${left}가지 남음 (앱 항목 ${left - ml} · 내 항목 ${ml})`) : L(`あと${left}つで完了です`, `${left}가지만 더 하면 돼요`))}</p>
+    <div class="prog"><div class="prog-hd"><h2 class="display" id="h-prep">${title}</h2>${done ? `<button class="fold" data-act="fold" aria-expanded="true">${L('閉じる', '접기')}${ic('next', 2)}</button>` : ''}</div>
+      <p>${done ? L('すべて完了しました', '모두 마쳤어요') : (ml && left - ml ? L(`あと${left}つ（アプリの項目${left - ml}・自分の項目）`, `${left}가지 남음 (앱 항목 ${left - ml} · 내 항목)`) : L(`あと${left}つで完了です`, `${left}가지만 더 하면 돼요`))}</p>
       <div class="bar"><div class="track" role="progressbar" aria-label="${title}" aria-valuemin="0" aria-valuemax="${c.all}" aria-valuenow="${c.n}"><div class="fill" style="--p:${c.all ? c.n / c.all : 0}"></div></div><span>${cnt}</span></div></div>
-    <ul class="tasks">${rows.join('')}
-      <li class="task${m.length && mn === m.length ? ' done' : ''}"><span class="ti" aria-hidden="true">${ic('list')}<span class="dot">${ic('check', 3)}</span></span><span class="tt"><b>${L('自分の項目', '내 항목')}</b><small>${sum}</small></span><button class="state" data-act="sheet:mine">${m.length ? `${mn}/${m.length}` : L('追加', '추가')}${ic('next', 2)}</button></li>${optRow}</ul>
-    <div class="links"><button class="link" data-x>${L('空港・交通ガイド', '공항·교통 가이드')}${ic('next', 2)}</button>${done ? `<button class="link" data-act="fold">${L('閉じる', '접기')}</button>` : ''}<button class="link" data-go="h7">${L('すべて見る', '전체 보기')}${ic('next', 2)}</button></div>
+    <ul class="tasks">${list}</ul>
   </section>`;
 }
 function mineList(ph) {                            // 내 항목 목록 + 입력 + 자주 추가하는 항목
