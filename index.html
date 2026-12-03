@@ -121,8 +121,9 @@
   .chip svg{width:16px;height:16px;color:var(--warn-icon)}
   .link{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 6px;font-size:var(--fs-sub);font-weight:700;color:var(--green-ink);border-radius:12px}
   .link svg{width:14px;height:14px}
-  .when .edit{display:inline-grid;place-items:center;width:44px;height:44px;margin:-14px -12px -14px -8px;vertical-align:text-bottom;color:#3C4A44;border-radius:12px}   /* 여행 설정: 날짜 오른쪽 연필. 누르는 자리 44px, 음수 여백·text-bottom 정렬로 날짜 줄 높이는 연필 없는 카드와 같음 */
-  .when .edit svg{width:15px;height:15px}
+  .when .edit{display:inline-grid;place-items:center;width:44px;height:44px;margin:-14px -9px -14px -11px;vertical-align:text-bottom;color:#3C4A44;border-radius:12px}   /* 여행 설정: 날짜 오른쪽 연필. 누르는 자리 44px, 음수 여백·text-bottom 정렬로 날짜 줄 높이는 연필 없는 카드와 같음 */
+  .when .edit svg{width:15px;height:15px;transform:translateY(.4px)}   /* 날짜 글자의 세로 중심에 맞춤 (일본어·한국어 글꼴 높이가 달라 따로) */
+  :lang(ko) .when .edit svg{transform:translateY(1.45px)}
   .viewrow,.hero.staged .homerow{display:none}   /* 링크는 예정 여행 카드에서 「旅行設定」(여행 설정), 지난 여행은 루트 공개(사용자 결정 2026-12-03). 넘기면 아래도 바뀌므로 「この旅を見る」(홈 기준 바꾸기)는 숨김, 코드는 남겨 둠 */
   .wx{display:block;line-height:1.35}.wx small{display:block;font-size:var(--fs-cap);color:#3C4A44}
   .hero-art{position:absolute;right:-12px;top:-8px;width:170px;height:170px;background:center/contain no-repeat}
@@ -252,7 +253,7 @@
   }
 </style>
 <!-- 시연 화면(기획서 v0.5)용 모양 -->
-<link rel="stylesheet" href="demo.css?v=52">
+<link rel="stylesheet" href="demo.css?v=53">
 <style>
   /* 스플래시: 메인 입장 전 초록 바탕 + 흰 로고. 로고 그림 모양대로 흰색을 칠함(mask). JS가 켜진 경우만 보임 */
   .splash{display:none}
@@ -813,6 +814,6 @@
   track.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
   window.addEventListener('resize', () => { stopRun(); track.scrollLeft = pos * track.clientWidth; });
 </script>
-<script src="demo.js?v=52"></script>
+<script src="demo.js?v=53"></script>
 </body>
 </html>
